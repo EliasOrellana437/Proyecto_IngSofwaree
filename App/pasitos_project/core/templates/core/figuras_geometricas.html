@@ -1,0 +1,277 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasitos al Saber - Figuras Geométricas</title>
+    <style>
+        body {
+            background: #ffffff;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            margin: 0; padding: 20px; height: 100vh; box-sizing: border-box;
+            display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+            overflow-y: auto; color: #1e293b;
+        }
+        header { text-align: center; }
+        h1 { color: #0077B6; margin: 0; font-size: 2.2rem; }
+        
+        .caja-voz {
+            background: linear-gradient(180deg,#fff8d6,#ffe9b3);
+            border: 3px solid #f7d980; border-radius: 18px; padding: 12px 24px;
+            font-size: 1.25rem; font-weight: bold; color: #7a4f00; max-width: 700px; width: 90%;
+            text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); min-height: 50px;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+
+        /* Fase 1: Aprendizaje */
+        #seccionAprendizaje {
+            display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%;
+        }
+        .grid-aprendizaje {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 800px; width: 100%;
+        }
+        .tarjeta-figura {
+            background: #f8fafc; border: 3px solid #cbd5e1; border-radius: 20px; padding: 20px;
+            text-align: center; cursor: pointer; transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.05);
+        }
+        .tarjeta-figura:hover { transform: scale(1.05); border-color: #38bdf8; }
+        .tarjeta-figura.completada { border-color: #22c55e; background: #f0fdf4; }
+        .figura-icono { font-size: 4rem; line-height: 1; margin-bottom: 10px; }
+
+        /* Fase 2: Práctica Drag & Drop */
+        #seccionPractica {
+            display: none; flex-direction: column; align-items: center; gap: 20px; width: 100%;
+        }
+        .juego-container {
+            display: flex; justify-content: space-around; align-items: center;
+            width: 90%; max-width: 900px; min-height: 350px;
+            background: #f1f5f9; border: 3px solid #cbd5e1; border-radius: 24px; padding: 20px;
+        }
+        .contenedor-formas, .contenedor-sombras {
+            display: flex; flex-direction: column; gap: 15px; align-items: center;
+        }
+        .forma {
+            width: 85px; height: 85px; background: #FFB703; border-radius: 15px;
+            display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+            cursor: grab; user-select: none; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .forma:active { cursor: grabbing; }
+        .sombra {
+            width: 110px; height: 110px; border: 3px dashed #94a3b8;
+            border-radius: 20px; display: flex; align-items: center; justify-content: center;
+            background: #ffffff; font-weight: bold; color: #64748b; font-size: 0.9rem; text-align: center;
+        }
+        .sombra.over { background: #e0f2fe; border-color: #0284c7; }
+
+        .btn-accion {
+            padding: 12px 30px; background: #FFB703; border: none; border-radius: 25px;
+            font-size: 1.1rem; color: #fff; font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 0 #FB8500; font-family: 'Comic Sans MS', Arial, sans-serif;
+            text-decoration: none; margin-top: 10px;
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body class="figuras-page">
+
+    <header>
+        <h1>🔷 Figuras Geométricas</h1>
+    </header>
+
+    <div class="caja-voz">
+        <span>🔊</span>
+        <span id="textoInstruccion">Toca cada figura dos veces para aprender su nombre y características.</span>
+    </div>
+
+    <!-- FASE 1: APRENDIZAJE -->
+    <div id="seccionAprendizaje">
+        <div class="grid-aprendizaje" id="gridAprendizaje"></div>
+    </div>
+
+    <!-- FASE 2: PRÁCTICA ALEATORIA -->
+    <div id="seccionPractica">
+        <h3 id="instruccionRonda" style="color: #0077B6; margin: 0;">¡A practicar!</h3>
+        <div class="juego-container">
+            <div class="contenedor-formas" id="piezasDisponibles"></div>
+            <div class="contenedor-sombras" id="sombrasDestino"></div>
+        </div>
+    </div>
+
+    <a href="{% url 'menu_matematicas_seleccion' %}" class="btn-accion" style="background: #94a3b8; box-shadow: 0 4px 0 #64748b;">⬅ Volver al Menú</a>
+
+    <script>
+        const figurasInfo = [
+            { id: 'circulo', nombre: 'Círculo', icono: '⭕', desc: 'Es redondo y no tiene esquinas.' },
+            { id: 'cuadrado', nombre: 'Cuadrado', icono: '🟦', desc: 'Tiene 4 lados iguales y 4 esquinas.' },
+            { id: 'triangulo', nombre: 'Triángulo', icono: '🔺', desc: 'Tiene 3 lados y 3 esquinas.' },
+            { id: 'rectangulo', nombre: 'Rectángulo', icono: '🚪', desc: 'Tiene 4 lados, dos largos y dos cortos.' },
+            { id: 'rombo', nombre: 'Rombo', icono: '🔶', desc: 'Tiene 4 lados iguales inclinados.' },
+            { id: 'ovalo', nombre: 'Óvalo', icono: '🥚', desc: 'Tiene forma de huevo, alargado y redondo.' }
+        ];
+
+        let toques = {};
+        figurasInfo.forEach(f => toques[f.id] = 0);
+
+        let solicitudVoz = 0;
+        let practicaIniciada = false;
+
+        function hablar(texto, alTerminar) {
+            const solicitud = ++solicitudVoz;
+            document.getElementById('textoInstruccion').innerText = texto;
+            if (!window.speechSynthesis) {
+                if (alTerminar) alTerminar();
+                return;
+            }
+
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(texto);
+            u.lang = 'es-SV';
+            u.rate = 0.9;
+            u.pitch = 1.12;
+            u.volume = 1;
+
+            const vocesEspanol = window.speechSynthesis.getVoices()
+                .filter(voz => /^es(?:-|$)/i.test(voz.lang || ''));
+            const vozPreferida = vocesEspanol.sort((a, b) => {
+                const puntaje = voz => {
+                    const datos = `${voz.name} ${voz.lang}`;
+                    return (/natural|neural|online|premium/i.test(datos) ? 70 : 0)
+                        + (/laura|elvira|camila|sofia|helena|sabina|monica|paulina|dalia|lucia|female|mujer/i.test(datos) ? 35 : 0)
+                        + (/microsoft|google|apple/i.test(datos) ? 15 : 0)
+                        + (/^es-(mx|us|419)$/i.test(voz.lang) ? 12 : 0);
+                };
+                return puntaje(b) - puntaje(a);
+            })[0];
+            if (vozPreferida) {
+                u.voice = vozPreferida;
+                u.lang = vozPreferida.lang;
+            }
+
+            let finalizada = false;
+            const finalizar = () => {
+                if (finalizada || solicitud !== solicitudVoz) return;
+                finalizada = true;
+                if (alTerminar) alTerminar();
+            };
+            u.onend = finalizar;
+            u.onerror = finalizar;
+            if (solicitud === solicitudVoz) window.speechSynthesis.speak(u);
+        }
+
+        function iniciarPracticaConGuia() {
+            if (practicaIniciada) return;
+            practicaIniciada = true;
+            hablar("¡Muy bien! Ahora vamos a practicar colocando las figuras en su sombra.", () => {
+                document.getElementById('seccionAprendizaje').style.display = 'none';
+                document.getElementById('seccionPractica').style.display = 'flex';
+                iniciarPracticaAleatoria();
+            });
+        }
+
+        // --- INICIAR FASE 1 ---
+        function cargarAprendizaje() {
+            const grid = document.getElementById('gridAprendizaje');
+            grid.innerHTML = '';
+            figurasInfo.forEach(fig => {
+                const t = toques[fig.id];
+                const card = document.createElement('div');
+                card.className = `tarjeta-figura ${t >= 2 ? 'completada' : ''}`;
+                card.innerHTML = `
+                    <div class="figura-icono">${fig.icono}</div>
+                    <h3 style="margin:5px 0; color:#0077B6;">${fig.nombre}</h3>
+                    <p style="margin:0; font-size:0.9rem; color:#64748b;">Tocados: ${t} de 2</p>
+                `;
+                card.onclick = () => tocarFigura(fig);
+                grid.appendChild(card);
+            });
+        }
+
+        function tocarFigura(fig) {
+            if (toques[fig.id] < 2) {
+                toques[fig.id]++;
+                const aprendizajeCompleto = toques.circulo >= 2 && toques.cuadrado >= 2 && toques.triangulo >= 2;
+                hablar(`${fig.nombre}. ${fig.desc}`, aprendizajeCompleto ? iniciarPracticaConGuia : null);
+                cargarAprendizaje();
+            }
+        }
+
+// --- FASE 2: PRÁCTICA ALEATORIA ---
+        let piezasRonda = [];
+        let aciertosActuales = 0;
+
+        function iniciarPracticaAleatoria() {
+            const seleccionAleatoria = [...figurasInfo].sort(() => Math.random() - 0.5);
+            piezasRonda = seleccionAleatoria;
+            aciertosActuales = 0;
+
+            const contenedorPiezas = document.getElementById('piezasDisponibles');
+            const contenedorSombras = document.getElementById('sombrasDestino');
+            contenedorPiezas.innerHTML = '';
+            contenedorSombras.innerHTML = '';
+
+            const mezcladas = [...piezasRonda].sort(() => Math.random() - 0.5);
+            mezcladas.forEach(p => {
+                const el = document.createElement('div');
+                el.className = 'forma';
+                el.id = 'pieza_' + Math.random();
+                el.draggable = true;
+                el.innerText = p.icono;
+                el.ondragstart = ev => {
+                    ev.dataTransfer.setData("tipo", p.id);
+                    ev.dataTransfer.setData("id", ev.id);
+                };
+                contenedorPiezas.appendChild(el);
+            });
+
+            piezasRonda.forEach(p => {
+                const sombra = document.createElement('div');
+                sombra.className = 'sombra';
+                sombra.innerText = `Sombra ${p.nombre}`;
+                sombra.ondragover = ev => { ev.preventDefault(); sombra.classList.add('over'); };
+                sombra.dragleave = () => sombra.classList.remove('over');
+                sombra.ondrop = ev => {
+                    ev.preventDefault();
+                    sombra.classList.remove('over');
+                    const tipoArrastrado = ev.dataTransfer.getData("tipo");
+                    const idElemento = ev.dataTransfer.getData("id");
+
+                    if (tipoArrastrado === p.id) {
+                        hablar(`¡Correcto! Es un ${p.nombre}.`);
+                        sombra.innerHTML = `✅ ${p.nombre}`;
+                        sombra.style.background = '#dcfce7';
+                        sombra.style.borderColor = '#22c55e';
+                        const item = document.getElementById(idElemento);
+                        if (item) item.style.display = 'none';
+
+                        aciertosActuales++;
+
+                        // --- PEGA ESTO AQUÍ EXACTAMENTE ---
+                        if (aciertosActuales === piezasRonda.length) {
+                            setTimeout(() => {
+                                hablar("¡Felicidades! Has completado la lección de figuras geométricas.");
+                                localStorage.setItem('figuras_completadas', 'true');
+                                
+                                // Redirigimos al dashboard para que muestre la medalla oficial idéntica a la de los números
+                                window.location.href = "{% url 'dashboard_infantil_baja' %}?exito=figuras";
+                            }, 1500);
+                        }
+                        // ------------------------------------
+
+                    } else {
+                        hablar("Ese no es. Inténtalo de nuevo.");
+                        alert("¡Ups! Inténtalo otra vez.");
+                    }
+                };
+                contenedorSombras.appendChild(sombra);
+            });
+        }
+
+        window.onload = () => {
+            cargarAprendizaje();
+            hablar("Toca cada figura dos veces para aprender su nombre y características.");
+        };
+    </script>
+</body>
+</html>

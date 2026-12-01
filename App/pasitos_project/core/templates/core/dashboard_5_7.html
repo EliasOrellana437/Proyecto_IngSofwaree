@@ -1,0 +1,1700 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasitos al Saber - Parque de Juegos</title>
+    <style>
+        body {
+            background-color: #72DB53;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            margin: 0; padding: 0;
+            height: 100vh;
+            display: flex; flex-direction: column;
+            overflow: hidden; position: relative;
+        }
+
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 40px; position: absolute;
+            width: 100%; box-sizing: border-box; z-index: 10;
+        }
+        .menu-hamburger { display: flex; flex-direction: column; justify-content: space-between; width: 45px; height: 30px; cursor: pointer; }
+        .menu-hamburger div { width: 100%; height: 6px; background-color: white; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,.15); }
+        .avatar-container { width: 75px; height: 75px; background-color: #FFE699; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 8px rgba(0,0,0,.15); overflow: hidden; cursor: pointer; transition: transform .2s; }
+        .avatar-container:hover { transform: scale(1.1); }
+        .avatar-container img { width: 85%; height: 85%; object-fit: contain; }
+
+        .parque-map { flex: 1; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 20px; padding: 100px 60px 40px; max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+        .estacion-juego { display: flex; justify-content: center; align-items: center; cursor: pointer; transition: transform .2s; }
+        .estacion-juego:hover { transform: scale(1.15); }
+        /* === AQUÍ APLICAMOS EL BORDE BLANCO SOLICITADO EN LA HU4 === */
+        .contenedor-imagen { 
+            width: 160px; 
+            height: 160px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            border: 4px solid #FFFFFF;          /* Borde blanco limpio y destacado */
+            border-radius: 24px;                 /* Bordes redondeados acordes al diseño infantil */
+            background-color: rgba(255, 255, 255, 0.15); /* Fondo sutil opcional para contraste */
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15); /* Sombra para dar profundidad */
+        }
+        .contenedor-imagen img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.2)); }
+
+        .huellas { position: absolute; font-size: 1.5rem; opacity: .7; user-select: none; pointer-events: none; }
+        .h1{top:23%;left:32%;transform:rotate(80deg)}.h2{top:38%;left:25%;transform:rotate(-15deg)}.h3{top:38%;left:50%;transform:rotate(-15deg)}.h4{top:23%;left:56%;transform:rotate(80deg)}.h5{top:23%;left:40%;transform:rotate(80deg)}.h6{top:66%;left:25%;transform:rotate(15deg)}.h7{top:23%;left:64%;transform:rotate(80deg)}.h8{top:38%;left:73%;transform:rotate(15deg)}.h9{top:95%;left:25%;transform:rotate(15deg)}.h10{top:52%;left:32%;transform:rotate(80deg)}.h11{top:52%;left:40%;transform:rotate(80deg)}.h12{top:93%;left:73%;transform:rotate(-15deg)}.h13{top:65%;left:73%;transform:rotate(-15deg)}.h14{top:65%;left:50%;transform:rotate(-15deg)}.h15{top:52%;left:56%;transform:rotate(80deg)}.h16{top:52%;left:64%;transform:rotate(80deg)}.h17{top:80%;left:56%;transform:rotate(80deg)}.h18{top:80%;left:64%;transform:rotate(80deg)}.h19{top:82%;left:32%;transform:rotate(80deg)}.h20{top:82%;left:40%;transform:rotate(80deg)}.h21{top:94%;left:50%;transform:rotate(-15deg)}
+
+        /* ============================================================
+           SIDEBAR
+        ============================================================ */
+        .sidebar { position:fixed; top:0; left:-320px; width:300px; height:100vh; background:rgba(255,255,255,.96); box-shadow:5px 0 15px rgba(0,0,0,.2); z-index:100; transition:left .4s cubic-bezier(.175,.885,.32,1.15); display:flex; flex-direction:column; padding:20px; box-sizing:border-box; border-top-right-radius:30px; border-bottom-right-radius:30px; }
+        .sidebar.active { left:0; }
+        .btn-cerrar { align-self:flex-end; font-size:1.6rem; cursor:pointer; transition:transform .2s; user-select:none; }
+        .btn-cerrar:hover { transform:scale(1.2); }
+        .sidebar-perfil { text-align:center; margin-top:10px; margin-bottom:25px; background:#E1F5FE; padding:15px; border-radius:20px; border:3px dashed #0288D1; }
+        .sidebar-avatar-circle { width:80px; height:80px; background:#FFE699; border-radius:50%; margin:0 auto 10px; display:flex; justify-content:center; align-items:center; box-shadow:0 4px 6px rgba(0,0,0,.1); overflow:hidden; }
+        .sidebar-avatar-circle img { width:85%; height:85%; object-fit:contain; }
+        .sidebar-perfil h3 { margin:0; color:#01579B; font-size:1.3rem; }
+        .sidebar-perfil p { margin:5px 0 0; color:#546E7A; font-weight:bold; font-size:.95rem; }
+        .sidebar-opciones { display:flex; flex-direction:column; gap:12px; }
+        .opcion-item { display:flex; align-items:center; gap:15px; text-decoration:none; padding:12px 20px; border-radius:15px; font-size:1.15rem; font-weight:bold; transition:transform .2s; cursor: pointer; }
+        .opc-inicio{color:#2E7D32;background:#E8F5E9}.opc-logros{color:#C62828;background:#FFEBEE}.opc-cambiar{color:#E65100;background:#FFF3E0}.opc-padres{color:#4527A0;background:#EDE7F6}
+        .opcion-item:hover { transform:translateX(8px); }
+        .opcion-icono { font-size:1.7rem; }
+        .separador-menu { border:0; height:3px; background:#CFD8DC; margin:5px 0; border-radius:2px; }
+        .menu-overlay { position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,.4); z-index:99; display:none; }
+        .menu-overlay.active { display:block; }
+
+        .modal-matematicas {
+            position: fixed; inset: 0; background: rgba(23,46,71,.54); backdrop-filter: blur(3px);
+            z-index: 2000; display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-matematicas.active { display: flex; }
+        .modal-matematicas-content {
+            position: relative; width: min(1100px, 94vw); max-height: 92vh; overflow: auto;
+            background: linear-gradient(180deg, #fffaf0, #e9f8ff); border-radius: 28px;
+            padding: 32px 26px 24px; box-shadow: 0 18px 45px rgba(0,0,0,.2); border: 4px solid #ffd166;
+        }
+        .cerrar-matematicas {
+            position: absolute; top: 16px; right: 16px; width: 42px; height: 42px; border: none; border-radius: 50%;
+            background: #ff7f7f; color: white; font-size: 1.4rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,.15);
+        }
+        .titulo-matematicas {
+            font-size: clamp(1.8rem, 2.4vw, 2.8rem); font-weight: 800; color: #1d4e89; text-align: center; margin-bottom: 22px;
+        }
+        .tarjetas-matematicas {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-top: 10px;
+        }
+        .tarjeta-matematica {
+            background: linear-gradient(180deg, #ffffff, #f0fbff); border: 3px solid #cfe8ff; border-radius: 22px; padding: 18px 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,.08); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+        }
+        .tarjeta-matematica h3 { margin: 0; font-size: 1.4rem; color: #0f4c81; }
+        .tarjeta-matematica p { margin: 0; color: #2e4057; font-size: 1rem; line-height: 1.5; }
+        .tarjeta-matematica .icono-tarjeta { font-size: 3rem; }
+        .btn-matematica {
+            border: none; border-radius: 14px; background: linear-gradient(180deg, #ffca3a, #f9a826); color: #332500; font-weight: 800;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif; padding: 12px 18px; cursor: pointer; box-shadow: 0 5px 0 #d88b00; transition: transform .15s ease;
+        }
+        .btn-matematica:active { transform: translateY(2px); box-shadow: 0 2px 0 #d88b00; }
+        .btn-matematica.secundario { background: linear-gradient(180deg, #7dd3fc, #38bdf8); box-shadow: 0 5px 0 #0f8ac4; color: #08314a; }
+        .btn-matematica.terciario { background: linear-gradient(180deg, #86efac, #4ade80); box-shadow: 0 5px 0 #2a9f55; color: #0f3d29; }
+
+        .contenedor-seccion-matematica {
+            display: flex; flex-direction: column; gap: 18px; padding-top: 10px;
+        }
+        .cabecera-seccion {
+            background: linear-gradient(180deg, #fff9d8, #ffe7a8); border: 3px solid #f6c453; border-radius: 18px; padding: 14px 18px; text-align: center;
+        }
+        .cabecera-seccion h2 { margin: 0; color: #7a4f00; font-size: clamp(1.5rem,2vw,2.2rem); }
+        .cabecera-seccion p { margin: 8px 0 0; color: #634211; font-weight: 700; }
+        .grid-numeros {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 10px; margin-top: 4px;
+        }
+        .numero-card {
+            background: linear-gradient(180deg, #dff9ff, #d6f5ff); border: 2px solid #81d4fa; border-radius: 14px; padding: 12px 8px; text-align: center; font-weight: 800; color: #0d4f74; font-size: 1.2rem;
+        }
+        .acciones-matematicas {
+            display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 8px;
+        }
+        .ejemplos-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 6px;
+        }
+        .ejemplo-card {
+            background: white; border-radius: 18px; border: 3px solid #e5ecff; padding: 14px; box-shadow: 0 6px 14px rgba(0,0,0,.05);
+            display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+        }
+        .ejemplo-card .fruta {
+            font-size: 2.4rem;
+        }
+        .ejemplo-card .enunciado {
+            font-size: 1.1rem; font-weight: 800; color: #1d3557;
+        }
+        .ejemplo-card .resultado {
+            font-size: 1.4rem; font-weight: 800; color: #0b7a56;
+        }
+        .ejercicios-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 8px;
+        }
+        .ejercicio-card {
+            background: #fff; border: 3px solid #dfeaf4; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .ejercicio-card .pregunta {
+            font-size: 1.1rem; font-weight: 800; color: #1a2a4d; min-height: 54px;
+        }
+        .ejercicio-card input {
+            border: 2px solid #a7c9ff; border-radius: 12px; padding: 10px 12px; font-size: 1.1rem; text-align: center; width: 100%; box-sizing: border-box;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+        }
+        .resultado-evaluacion {
+            margin-top: 12px; padding: 14px 18px; border-radius: 14px; font-size: 1.1rem; font-weight: 800; display: none;
+        }
+        .resultado-evaluacion.correcto { display: block; background: #dff7e8; color: #1e7e54; border: 2px solid #7ad8a9; }
+        .resultado-evaluacion.incorrecto { display: block; background: #ffe3e3; color: #b42318; border: 2px solid #f5b4b4; }
+        .medalla-matematica {
+            position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(20, 34, 63, 0.45); z-index: 3000;
+        }
+        .medalla-matematica.visible { display: flex; }
+        .medalla-card {
+            background: linear-gradient(180deg, #fff8dc, #fff0b2); border: 4px solid #f9c74f; border-radius: 24px; padding: 26px 22px; width: min(420px, 82vw);
+            text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,.18); animation: aparecerMedalla .3s ease;
+        }
+        .medalla-imagen {
+            width: 128px; height: 128px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 4rem; background: radial-gradient(circle, #fffde7 0%, #ffd166 40%, #f9a825 100%); box-shadow: inset 0 0 18px rgba(255,255,255,.7), 0 10px 20px rgba(249,168,37,.3);
+        }
+        .medalla-card h3 {
+            margin: 0 0 8px; color: #7a4f00; font-size: clamp(1.5rem, 2vw, 2rem);
+        }
+        .medalla-card p {
+            margin: 0; color: #5a3d0f; font-size: 1.05rem; font-weight: 700; line-height: 1.5;
+        }
+        @keyframes aparecerMedalla {
+            from { transform: scale(.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        @media (max-width: 640px) {
+            .modal-matematicas-content { padding: 24px 16px 18px; }
+            .tarjetas-matematicas { grid-template-columns: 1fr; }
+        }
+        .convivencia-juego { display: flex; flex-direction: column; gap: 16px; }
+        .convivencia-progreso { color: #1d4e89; font-weight: 800; text-align: center; background: #e5f6ff; border: 2px solid #9bdcff; border-radius: 14px; padding: 10px; }
+        .convivencia-escena { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+        .escena-card, .respuesta-card { border: 3px solid #dbeeff; border-radius: 18px; background: #fff; padding: 16px; text-align: center; font-family: inherit; font-weight: 800; color: #174d7a; cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+        .escena-card:hover, .respuesta-card:hover { transform: translateY(-3px); border-color: #63b8ee; box-shadow: 0 7px 14px rgba(0,0,0,.08); }
+        .escena-card.seleccionado { border-color: #f39c12; background: #fff5dd; }
+        .escena-icono { display: block; font-size: 3rem; margin-bottom: 8px; }
+        .convivencia-feedback { display: none; border-radius: 14px; padding: 13px 16px; text-align: center; font-weight: 800; }
+        .convivencia-feedback.visible { display: block; }
+        .convivencia-feedback.correcto { color: #176b3a; background: #dcf8e6; border: 2px solid #7ad8a9; }
+        .convivencia-feedback.incorrecto { color: #a52820; background: #ffe5e3; border: 2px solid #f5b4b4; }
+        .objeto-arrastrable { cursor: grab; }
+        .zona-destino { min-height: 92px; border: 3px dashed #8dcaf0; border-radius: 18px; padding: 16px; display: flex; align-items: center; justify-content: center; text-align: center; background: #f3fbff; font-weight: 800; color: #286184; }
+        .zona-destino.activa { border-color: #43b86b; background: #ecfff1; transform: scale(1.02); }
+        .guia-ambiental { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .guia-ambiental .tarjeta-matematica { min-height: 190px; justify-content: center; }
+        .guia-ambiental .icono-tarjeta { font-size: 3.5rem; }
+        .contenedor-reciclaje { min-height: 125px; border: 3px solid #dbeeff; border-radius: 18px; background: #f8fdff; padding: 12px; text-align: center; font-weight: 800; color: #174d7a; }
+        .contenedor-reciclaje .escena-icono { font-size: 3rem; display: block; }
+        .bote-icono { display: block; width: max-content; margin: 0 auto 6px; padding: 4px 9px; border-radius: 8px; font-size: 2.5rem; line-height: 1; filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); }
+        .bote-organico { background: #62c76b; }
+        .bote-papel { background: #5db8ed; }
+        .bote-plastico { background: #ffd34f; }
+        @media (max-width: 640px) { .guia-ambiental { grid-template-columns: 1fr; } }
+        @media (max-width: 640px) { .convivencia-escena { grid-template-columns: 1fr 1fr; gap: 9px; } .escena-card, .respuesta-card { padding: 12px 8px; } .escena-icono { font-size: 2.3rem; } }
+        .animal-ficha { text-align: left; }
+        .animal-ficha .animal-imagen { font-size: 4rem; text-align: center; display: block; }
+        .animal-ficha .animal-datos { display: grid; gap: 5px; color: #28516e; font-size: .95rem; }
+        .animal-ficha.revisada { border-color: #48b86b; background: #f0fff4; }
+        .animal-ficha.revisada::after { content: '✓ Revisada'; display: block; color: #258d49; margin-top: 8px; font-weight: 900; text-align: center; }
+        .animal-habitat { background: #f3fbff; border: 3px dashed #9bdcff; border-radius: 18px; padding: 14px; text-align: center; font-weight: 800; color: #205777; min-height: 105px; }
+        .animal-habitat.activo { border-color: #45b86a; background: #edfff1; }
+        .animal-habitat .escena-icono { display: block; font-size: 2.8rem; }
+        .animal-habitat .objeto-animal { cursor: grab; display: inline-flex; background: #fff; border: 2px solid #cfe8ff; border-radius: 12px; padding: 6px 9px; margin: 3px; }
+        .animal-trivia { font-size: 1.2rem; font-weight: 800; text-align: center; color: #184c72; padding: 18px; background: #fff9df; border: 3px solid #f4cd68; border-radius: 18px; }
+        .animal-trivia-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        @media (max-width: 640px) { .animal-trivia-opciones { grid-template-columns: 1fr; } .animal-ficha .animal-imagen { font-size: 3rem; } }
+        .orden-tutorial { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .orden-tutorial .tarjeta-matematica { min-height: 190px; justify-content: center; }
+        .orden-tutorial .icono-tarjeta { font-size: 3.5rem; }
+        .orden-objeto { cursor: grab; user-select: none; }
+        .orden-contenedor { min-height: 115px; border: 3px dashed #9bdcff; border-radius: 18px; padding: 14px; text-align: center; background: #f5fcff; color: #205777; font-weight: 800; transition: transform .15s ease, border-color .15s ease, background .15s ease; }
+        .orden-contenedor.activo { border-color: #42b967; background: #edfff1; transform: scale(1.02); }
+        .orden-contenedor .escena-icono { display: block; font-size: 2.8rem; }
+        .caja-roja { background: #fff0f0; border: 3px dashed #ef7777; color: #a52f3e; }
+        .caja-roja .escena-icono { background: #ff7f91; border-radius: 8px; padding: 3px 8px; }
+        .caja-azul { background: #eaf5ff; border: 3px dashed #2387d1; color: #155b91; }
+        .caja-azul .escena-icono { background: #4ba9e6; border-radius: 8px; padding: 3px 8px; }
+        .caja-frutas { background: #fff8dc; border-color: #f1bf4f; }
+        .baul-juguetes { background: #fff0d9; border-color: #c58b55; }
+        .armario-ropa { background: #f4edff; border-color: #aa82df; }
+        .caja-gigante { background: #eaf8ff; border-color: #4da9d9; }
+        .caja-pequena { background: #f5f5ff; border-color: #8d8fd1; }
+        .orden-secuencia { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 70px; padding: 12px; background: #eef9ff; border: 3px dashed #9bdcff; border-radius: 18px; }
+        .vagon-orden { min-width: 58px; padding: 12px; border-radius: 12px; background: #fff1b8; border: 3px solid #f4bd35; font-size: 1.4rem; font-weight: 900; cursor: pointer; }
+        .tren-tablero { padding: 10px 4px 4px; }
+        .tren-via { position: relative; display: grid; grid-template-columns: repeat(4, minmax(90px, 1fr)); gap: 10px; align-items: end; padding: 24px 10px 18px; margin: 10px 0 18px; background: repeating-linear-gradient(90deg, transparent 0 28px, #c88746 29px 34px), linear-gradient(#dff5ff 0 68%, #8b929b 69% 74%, #d5d9dc 75% 79%, #8b929b 80% 85%, #dff5ff 86%); border-radius: 18px; border: 3px solid #78b7de; }
+        .tren-via::after { content: ''; position: absolute; left: 0; right: 0; bottom: 22px; height: 5px; background: #454b55; box-shadow: 0 13px #454b55; pointer-events: none; }
+        .locomotora { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; min-height: 86px; border-radius: 18px 28px 10px 10px; background: linear-gradient(180deg, #ff815f, #e43e3e); border: 3px solid #b92835; color: #fff; font-size: 2.5rem; box-shadow: inset 0 -9px rgba(120,26,37,.22); }
+        .locomotora::after { content: '🚂'; }
+        .tren-casilla { position: relative; z-index: 1; min-height: 100px; padding: 7px; border: 3px dashed #73afd2; border-radius: 14px; background: rgba(255,255,255,.82); text-align: center; color: #276181; font-weight: 900; }
+        .tren-casilla::before { content: attr(data-posicion); display: block; width: 25px; height: 25px; margin: -18px auto 5px; border-radius: 50%; background: #286e9d; color: #fff; line-height: 25px; }
+        .tren-casilla.activa { border-color: #42b967; background: #edfff1; }
+        .tren-casilla .vagon-orden { width: 100%; min-width: 0; min-height: 70px; padding: 7px 4px; background: linear-gradient(180deg, #ffd969, #edaa20); border-color: #c88716; font-size: 1.05rem; cursor: grab; }
+        .tren-casilla .vagon-orden .escena-icono { display: block; font-size: 2rem; }
+        .tren-casilla .vagon-orden small { display: block; font-size: .75rem; }
+        .tren-casilla .vagon-orden::after, .vagon-pool .vagon-orden::after { content: '⚫ ━ ⚫'; display: block; color: #3e4852; font-size: .7rem; letter-spacing: 4px; margin-top: 2px; }
+        .vagon-pool { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 14px; min-height: 94px; background: #fff8de; border: 3px dashed #f0c659; border-radius: 18px; }
+        .vagon-pool .vagon-orden { min-width: 82px; min-height: 76px; background: linear-gradient(180deg, #9de4ff, #45aee0); border-color: #2181b1; color: #103e5a; cursor: grab; }
+        .vagon-pool .vagon-orden .escena-icono { display: block; font-size: 2rem; }
+        .vagon-orden.seleccionado { outline: 4px solid #ff9f1c; transform: translateY(-3px); }
+        @media (max-width: 640px) { .tren-via { grid-template-columns: repeat(2, 1fr); gap: 14px 8px; } .locomotora { grid-column: 1 / -1; } .tren-casilla { min-height: 94px; } }
+        .intruso-opciones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .intruso-opciones .respuesta-card { min-height: 110px; }
+        .orden-rebote { animation: respuestaBad .35s ease; }
+        @media (max-width: 640px) { .orden-tutorial { grid-template-columns: 1fr; } .intruso-opciones { grid-template-columns: repeat(2, 1fr); } }
+        .avance-modal { position: fixed; inset: 0; z-index: 2500; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20,34,63,.55); }
+        .avance-modal.visible { display: flex; }
+        .avance-contenido { width: min(920px, 96vw); max-height: 90vh; overflow-y: auto; position: relative; background: linear-gradient(180deg, #fffaf0, #e9f8ff); border: 4px solid #ffd166; border-radius: 26px; padding: 28px 22px 24px; box-shadow: 0 18px 45px rgba(0,0,0,.22); }
+        .avance-cerrar { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #ff7f7f; color: #fff; font-size: 1.3rem; cursor: pointer; }
+        .avance-titulo { margin: 0 48px 6px 0; color: #1d4e89; text-align: center; font-size: clamp(1.6rem, 4vw, 2.3rem); }
+        .avance-subtitulo { margin: 0 auto 18px; text-align: center; color: #5b4b29; font-weight: 800; }
+        .medallas-obtenidas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
+        .medalla-mini { padding: 8px 12px; border-radius: 14px; background: #fff; border: 2px solid #f4cd68; color: #7a4f00; font-weight: 800; }
+        .avance-resumen { background: #fff; border: 3px solid #dbeeff; border-radius: 18px; padding: 14px; margin-bottom: 16px; }
+        .avance-resumen-linea { display: flex; justify-content: space-between; gap: 10px; font-weight: 900; color: #245879; margin-bottom: 8px; }
+        .avance-barra { height: 18px; background: #e5f1f8; border: 2px solid #b5d9ed; border-radius: 999px; overflow: hidden; }
+        .avance-barra span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #56c878, #37a9db); transition: width .35s ease; }
+        .avance-lista { display: grid; gap: 10px; }
+        .avance-leccion { background: #fff; border: 3px solid #dfeaf4; border-radius: 16px; padding: 12px 14px; }
+        .avance-leccion.completa { border-color: #62c985; background: #f1fff5; }
+        .avance-leccion-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-weight: 900; color: #174d7a; }
+        .avance-estado { white-space: nowrap; font-size: .9rem; color: #7b8790; }
+        .completa .avance-estado { color: #258d49; }
+        .avance-detalle { margin-top: 5px; color: #516676; font-size: .92rem; }
+        @media (max-width: 640px) { .avance-contenido { padding: 24px 13px 18px; } .avance-leccion-cabecera { align-items: flex-start; flex-direction: column; gap: 4px; } }
+        #indicadorTiempoUso { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 7px 13px; border-radius: 12px; background: rgba(255,255,255,.9); color: #245879; border: 2px solid #b9dced; font-size: .9rem; font-weight: 800; }
+        #bloqueoTiempoUso { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(20,34,63,.88); }
+        #bloqueoTiempoUso.visible { display: flex; }
+        .bloqueo-tiempo-card { width: min(470px, 100%); padding: 30px 24px; border: 4px solid #ffd166; border-radius: 24px; background: #fff8dc; box-shadow: 0 18px 45px rgba(0,0,0,.3); text-align: center; }
+        .bloqueo-tiempo-card h2 { margin: 0 0 12px; color: #7a4f00; }
+        .bloqueo-tiempo-card p { margin: 0 0 22px; color: #5a3d0f; font-weight: 700; line-height: 1.5; }
+        .bloqueo-tiempo-card a { display: inline-block; padding: 13px 20px; border-radius: 14px; background: #7E57C2; color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 #4527A0; }
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body class="dashboard-page">
+
+<div id="overlayMenu" class="menu-overlay" onclick="toggleMenu()"></div>
+<div id="sidebarMenu" class="sidebar">
+    <div class="btn-cerrar" onclick="toggleMenu()">❌</div>
+    <div class="sidebar-perfil">
+        <div class="sidebar-avatar-circle">
+            <img src="{% static 'core/Imagenes/' %}{{ perfil.avatar }}.png" alt="Avatar">
+        </div>
+        <h3>¡Hola, {{ perfil.nombre_usuario }}!</h3>
+        <p>Edad: {{ perfil.edad }} años</p>
+    </div>
+    <div class="sidebar-opciones">
+        <a href="#" class="opcion-item opc-inicio" onclick="toggleMenu()"><span class="opcion-icono">🏡</span><span>Mi Parque</span></a>
+        <a href="#" class="opcion-item opc-logros" onclick="abrirMisMedallas(event)"><span class="opcion-icono">📈</span><span>Mi Progreso</span></a>
+        <a href="{% url 'crear_perfil' %}" class="opcion-item opc-cambiar"><span class="opcion-icono">🔄</span><span>Cambiar Perfil</span></a>
+        <hr class="separador-menu">
+        <a href="{% url 'area_padres' %}" class="opcion-item opc-padres"><span class="opcion-icono">🔒</span><span>Área de Padres</span></a>
+    </div>
+</div>
+
+<div class="top-bar">
+    <div class="menu-hamburger" onclick="toggleMenu()"><div></div><div></div><div></div></div>
+    <div class="avatar-container" data-url="{% url 'perfil_alumno' %}" onclick="location.href=this.dataset.url">
+        <img src="{% static 'core/Imagenes/' %}{{ perfil.avatar }}.png" alt="Mi Avatar">
+    </div>
+</div>
+<div id="indicadorTiempoUso" aria-live="polite">⏱️ Tiempo restante: Sin límite</div>
+<div id="bloqueoTiempoUso" aria-modal="true" role="dialog">
+    <div class="bloqueo-tiempo-card">
+        <h2>⏰ Tiempo terminado</h2>
+        <p>¡Buen trabajo por hoy! Tu tiempo de juego ha terminado. Pídele a tus padres más tiempo si deseas continuar.</p>
+        <a href="{% url 'area_padres' %}">🔒 Ir al panel de padres</a>
+    </div>
+</div>
+
+<div class="huellas h1">👣</div><div class="huellas h2">👣</div><div class="huellas h3">👣</div>
+<div class="huellas h4">👣</div><div class="huellas h5">👣</div><div class="huellas h6">👣</div>
+<div class="huellas h7">👣</div><div class="huellas h8">👣</div><div class="huellas h9">👣</div>
+<div class="huellas h10">👣</div><div class="huellas h11">👣</div><div class="huellas h12">👣</div>
+<div class="huellas h13">👣</div><div class="huellas h14">👣</div><div class="huellas h15">👣</div>
+<div class="huellas h16">👣</div><div class="huellas h17">👣</div><div class="huellas h18">👣</div>
+<div class="huellas h19">👣</div><div class="huellas h20">👣</div><div class="huellas h21">👣</div>
+
+<div class="parque-map">
+    <div class="estacion-juego" onclick="abrirLeccionInicial()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/1.png' %}" alt="Lección 1 Medios de transporte"></div></div>
+    <div class="estacion-juego" onclick="abrirLeccionReciclaje()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/2.png' %}" alt="Lección 2 Reciclaje y naturaleza"></div></div>
+    <div class="estacion-juego" onclick="abrirLeccionLectura()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/3.png' %}" alt="Lección 3 Lectura"></div></div>
+    <div class="estacion-juego" onclick="abrirLeccionGraficos()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/4.png' %}" alt="Lección 4 Gráficos y conteo"></div></div>
+    <div class="estacion-juego" onclick="window.location.href=this.dataset.url" data-url="{% url 'lienzo_blanco' %}">
+    <div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/5.png' %}" alt="Lienzo en Blanco"></div>
+</div>
+    <div class="estacion-juego" onclick="abrirLeccionMatematica()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/6.png' %}" alt="Lección 6 Matemáticas"></div></div>
+    <div class="estacion-juego" onclick="abrirLeccionConvivencia()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/7.png' %}" alt="Lección 7 Convivencia y ciudadanía"></div></div>
+    <div class="estacion-juego" onclick="abrirLeccionAnimales()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/8.png' %}" alt="Lección 8 El Mundo de los Animales"></div></div>
+    <div class="estacion-juego" onclick="abrirLeccionOrden()"><div class="contenedor-imagen"><img src="{% static 'core/Iconos-II/9.png' %}" alt="Lección 9 Clasificación y Organización"></div></div>
+</div>
+
+<div id="modalLeccionMatematica" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionMatematica()">✖</button>
+        <div class="titulo-matematicas">📘 Lección 6: Matemáticas</div>
+        <div id="pantallaLeccionMatematica"></div>
+    </div>
+</div>
+
+<div id="modalLeccionInicial" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionInicial()">✖</button>
+        <div class="titulo-matematicas">🚂 Lección 1: Transportes y posiciones</div>
+        <div id="pantallaLeccionInicial"></div>
+    </div>
+</div>
+
+<div id="modalLeccionReciclaje" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionReciclaje()">✖</button>
+        <div class="titulo-matematicas">🌿 Lección 2: Reciclaje y Naturaleza</div>
+        <div id="pantallaLeccionReciclaje"></div>
+    </div>
+</div>
+
+<div id="modalLeccionLectura" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionLectura()">✖</button>
+        <div class="titulo-matematicas">📚 Lección 3: Lectura</div>
+        <div id="pantallaLeccionLectura"></div>
+    </div>
+</div>
+
+<div id="modalLeccionGraficos" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionGraficos()">✖</button>
+        <div class="titulo-matematicas">Lección 4: Gráficos y Conteo</div>
+        <div id="pantallaLeccionGraficos"></div>
+    </div>
+</div>
+
+<div id="modalLeccionConvivencia" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionConvivencia()">✖</button>
+        <div class="titulo-matematicas">🦖 Lección 7: Convivencia y Ciudadanía</div>
+        <div id="pantallaLeccionConvivencia"></div>
+    </div>
+</div>
+
+<div id="modalLeccionAnimales" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionAnimales()">✖</button>
+        <div class="titulo-matematicas">🦁 Lección 8: El Mundo de los Animales</div>
+        <div id="pantallaLeccionAnimales"></div>
+    </div>
+</div>
+
+<div id="modalLeccionOrden" class="modal-matematicas">
+    <div class="modal-matematicas-content">
+        <button class="cerrar-matematicas" onclick="cerrarLeccionOrden()">✖</button>
+        <div class="titulo-matematicas">🧰 Lección 9: Clasificación y Organización</div>
+        <div id="pantallaLeccionOrden"></div>
+    </div>
+</div>
+
+<div id="modalMisMedallas" class="avance-modal" aria-hidden="true">
+    <section class="avance-contenido" role="dialog" aria-modal="true" aria-labelledby="tituloAvance">
+        <button class="avance-cerrar" onclick="cerrarMisMedallas()" aria-label="Cerrar">✖</button>
+        <h2 class="avance-titulo" id="tituloAvance">📈 Mi Progreso</h2>
+        <p class="avance-subtitulo">Tus medallas aparecen aquí junto con el avance de cada lección.</p>
+        <div class="medallas-obtenidas" id="medallasObtenidas"></div>
+        <div class="avance-resumen"><div class="avance-resumen-linea"><span>Mi Avance de Aprendizaje</span><span id="avancePorcentaje">0%</span></div><div class="avance-barra"><span id="avanceBarraGeneral"></span></div></div>
+        <div class="avance-lista" id="listaAvanceLecciones"></div>
+    </section>
+</div>
+
+<div id="medallaMatematica" class="medalla-matematica" aria-live="polite">
+    <div class="medalla-card">
+        <div class="medalla-imagen">🏅</div>
+        <h3 id="tituloMedalla">¡Felicitaciones!</h3>
+        <p id="textoMedalla">¡Muy bien hecho!</p>
+    </div>
+</div>
+
+<script>
+function toggleMenu() {
+    document.getElementById('sidebarMenu').classList.toggle('active');
+    document.getElementById('overlayMenu').classList.toggle('active');
+}
+
+const PERFIL_TIEMPO = '{{ perfil_id|default:""|escapejs }}';
+const LIMITE_TIEMPO_KEY = `pasitos_limite_diario_${PERFIL_TIEMPO}`;
+const FECHA_LOCAL = new Date().toLocaleDateString('en-CA');
+const CONSUMO_TIEMPO_KEY = `pasitos_consumo_diario_${PERFIL_TIEMPO}_${FECHA_LOCAL}`;
+let consumoTiempo = Number(localStorage.getItem(CONSUMO_TIEMPO_KEY) || 0);
+let limiteTiempo = Number(localStorage.getItem(LIMITE_TIEMPO_KEY) || 0);
+let ultimaMarcaTiempo = Date.now();
+let bloqueoTiempoActivo = false;
+
+function actualizarTiempoUso(forzar = false) {
+    const ahora = Date.now();
+    if ((forzar || !document.hidden) && !bloqueoTiempoActivo) consumoTiempo += Math.max(0, (ahora - ultimaMarcaTiempo) / 1000);
+    ultimaMarcaTiempo = ahora;
+    localStorage.setItem(CONSUMO_TIEMPO_KEY, String(Math.floor(consumoTiempo)));
+    const indicador = document.getElementById('indicadorTiempoUso');
+    if (!limiteTiempo) { indicador.textContent = '⏱️ Tiempo restante: Sin límite'; return; }
+    const restante = Math.max(0, limiteTiempo * 60 - consumoTiempo);
+    indicador.textContent = `⏱️ Tiempo restante: ${Math.ceil(restante / 60)} min`;
+    if (restante <= 0) { bloqueoTiempoActivo = true; document.getElementById('bloqueoTiempoUso').classList.add('visible'); }
+}
+setInterval(actualizarTiempoUso, 1000);
+window.addEventListener('pagehide', () => actualizarTiempoUso(true));
+actualizarTiempoUso();
+
+const PERFIL_ID_AVANCE = '{{ perfil_id|default:""|escapejs }}';
+const LECCIONES_AVANCE_ALTA = [
+    ['Lección 1', 'Transportes y posiciones', null, 'Sin registro de progreso disponible'],
+    ['Lección 2', 'Reciclaje y naturaleza', null, 'Sin registro de progreso disponible'],
+    ['Lección 3', 'Lectura', null, 'Sin registro de progreso disponible'],
+    ['Lección 4', 'Gráficos y Conteo', `pasitos_leccion_4_5_7_progress_${PERFIL_ID_AVANCE}`, { type: 'levels', keys: ['organizar', 'comparar', 'representar'], total: 3 }],
+    ['Lección 5', 'Próxima aventura', null, 'Pendiente'],
+    ['Lección 6', 'Matemáticas', null, 'Sin registro de progreso disponible'],
+    ['Lección 7', 'Convivencia y Ciudadanía', `pasitos_leccion_7_convivencia_${PERFIL_ID_AVANCE}`, { type: 'levels', keys: ['barrio', 'respeto', 'ambiente'], total: 3 }],
+    ['Lección 8', 'El Mundo de los Animales', `pasitos_leccion_8_animales_${PERFIL_ID_AVANCE}`, { type: 'animals', keys: ['enciclopedia', 'habitats', 'trivia'], total: 7 }],
+    ['Lección 9', 'Clasificación y Organización', `pasitos_leccion_9_orden_${PERFIL_ID_AVANCE}`, { type: 'levels', keys: ['cajones', 'trenes', 'intrusos'], total: 3 }]
+];
+
+function leerAvance(clave, configuracion) {
+    if (!clave || !configuracion) return { done: 0, total: 0 };
+    try {
+        const saved = JSON.parse(localStorage.getItem(clave) || '{}');
+        if (configuracion.type === 'animals') return { done: configuracion.keys.reduce((sum, key) => sum + (key === 'enciclopedia' ? (saved[key] ? 1 : 0) : Math.min(Number(saved[key]) || 0, 3)), 0), total: configuracion.total };
+        return { done: configuracion.keys.reduce((sum, key) => sum + Math.min(Number(saved[key]) || 0, configuracion.total), 0), total: configuracion.keys.length * configuracion.total };
+    } catch (error) { return { done: 0, total: configuracion.total || 0 }; }
+}
+
+function abrirMisMedallas(event) {
+    if (event) event.preventDefault();
+    toggleMenu();
+    const lista = document.getElementById('listaAvanceLecciones');
+    const medallas = [];
+    let total = 0;
+    let completado = 0;
+    lista.innerHTML = LECCIONES_AVANCE_ALTA.map(leccion => {
+        const [numero, nombre, clave, config] = leccion;
+        const avance = leerAvance(clave, config);
+        const done = avance.total > 0 && avance.done >= avance.total;
+        if (done) medallas.push(`<span class="medalla-mini">🏅 ${nombre}</span>`);
+        total += 1;
+        if (done) completado += 1;
+        const detalle = config ? `${avance.done} de ${avance.total} actividades/niveles completados` : leccion[3];
+        return `<article class="avance-leccion ${done ? 'completa' : ''}"><div class="avance-leccion-cabecera"><span>${numero}: ${nombre}</span><span class="avance-estado">${done ? '✓ Completado' : 'En progreso / Pendiente'}</span></div><div class="avance-detalle">${detalle}</div></article>`;
+    }).join('');
+    document.getElementById('medallasObtenidas').innerHTML = medallas.length ? medallas.join('') : '<span class="medalla-mini">Aún no hay medallas obtenidas</span>';
+    const porcentaje = total ? Math.round(completado / total * 100) : 0;
+    document.getElementById('avancePorcentaje').textContent = `${porcentaje}%`;
+    document.getElementById('avanceBarraGeneral').style.width = `${porcentaje}%`;
+    const modal = document.getElementById('modalMisMedallas');
+    modal.classList.add('visible');
+    modal.setAttribute('aria-hidden', 'false');
+}
+
+function cerrarMisMedallas() {
+    const modal = document.getElementById('modalMisMedallas');
+    modal.classList.remove('visible');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+const EJEMPLOS_SUMA = [
+    { fruta: '🍎', texto: '3 manzanas + 2 manzanas', resultado: 5 },
+    { fruta: '🍐', texto: '4 peras + 3 peras', resultado: 7 },
+    { fruta: '🍊', texto: '2 naranjas + 5 naranjas', resultado: 7 },
+    { fruta: '🍓', texto: '6 fresas + 2 fresas', resultado: 8 },
+    { fruta: '🍇', texto: '5 uvas + 4 uvas', resultado: 9 },
+    { fruta: '🍉', texto: '7 sandías + 3 sandías', resultado: 10 },
+    { fruta: '🍋', texto: '1 limón + 4 limones', resultado: 5 },
+    { fruta: '🍍', texto: '3 piñas + 6 piñas', resultado: 9 },
+    { fruta: '🍒', texto: '2 cerezas + 8 cerezas', resultado: 10 },
+    { fruta: '🥭', texto: '5 mangos + 2 mangos', resultado: 7 }
+];
+
+const EJERCICIOS_SUMA = [
+    { pregunta: '🍎 2 manzanas + 3 manzanas =', respuesta: 5 },
+    { pregunta: '🍐 4 peras + 2 peras =', respuesta: 6 },
+    { pregunta: '🍊 5 naranjas + 1 naranja =', respuesta: 6 },
+    { pregunta: '🍓 3 fresas + 4 fresas =', respuesta: 7 },
+    { pregunta: '🍇 6 uvas + 2 uvas =', respuesta: 8 },
+    { pregunta: '🍉 7 sandías + 3 sandías =', respuesta: 10 },
+    { pregunta: '🍋 5 limones + 4 limones =', respuesta: 9 },
+    { pregunta: '🍍 6 piñas + 5 piñas =', respuesta: 11 },
+    { pregunta: '🍒 8 cerezas + 3 cerezas =', respuesta: 11 },
+    { pregunta: '🥭 7 mangos + 6 mangos =', respuesta: 13 },
+    { pregunta: '🍇 9 uvas + 4 uvas =', respuesta: 13 },
+    { pregunta: '🍓 8 fresas + 7 fresas =', respuesta: 15 }
+];
+
+const BLOQUES_LECTURA = [
+    {
+        titulo: '🌞 El sol y la mañana',
+        texto: 'Cada mañana el sol sale y pinta el cielo de amarillo. Los niños se despiertan, toman desayuno y salen a jugar. El sol les da luz y calor para empezar el día con alegría.'
+    },
+    {
+        titulo: '🐶 Mi perro feliz',
+        texto: 'Mateo tenía un perro llamado Nilo. Cuando Mateo regresaba de la escuela, Nilo corría a recibirlo con su cola moviéndose muy rápido. Nilo amaba jugar y dormir a los pies de su dueño.'
+    },
+    {
+        titulo: '🌳 El árbol grande',
+        texto: 'En el patio del jardín había un árbol muy alto. Sus ramas daban sombra para jugar y sus hojas sonaban suavemente cuando corría el viento. Muchas aves se posaban en él cada tarde.'
+    },
+    {
+        titulo: '📖 La biblioteca del aula',
+        texto: 'En la biblioteca del aula había muchos cuentos bonitos. Emilia leía con calma y soñaba con viajar a lugares lejanos. Cada libro abría una puerta nueva para imaginar historias.'
+    },
+    {
+        titulo: '🌼 La flor del jardín',
+        texto: 'La flor roja creció junto a la ventana. Todas las mañanas, el agua del riego la ayudaba a crecer fuerte. Cuando brillaba el sol, sus pétalos parecían pequeñas llamitas.'
+    }
+];
+
+const EJERCICIOS_LECTURA = [
+    {
+        pregunta: '¿Qué hace el sol cada mañana?',
+        opciones: ['Pinta el cielo de amarillo', 'Se esconde bajo la cama', 'Corre por el jardín'],
+        respuesta: 'Pinta el cielo de amarillo'
+    },
+    {
+        pregunta: '¿Cómo recibía Nilo a Mateo?',
+        opciones: ['Con una sonrisa y cola moviéndose', 'Con una mochila', 'Con un libro en las manos'],
+        respuesta: 'Con una sonrisa y cola moviéndose'
+    },
+    {
+        pregunta: '¿Para qué daba sombra el árbol?',
+        opciones: ['Para jugar y descansar', 'Para cocinar', 'Para dormir en la lluvia'],
+        respuesta: 'Para jugar y descansar'
+    },
+    {
+        pregunta: '¿Qué hacía Emilia en la biblioteca?',
+        opciones: ['Leía cuentos con calma', 'Cerraba todos los libros', 'Jugaba al fútbol'],
+        respuesta: 'Leía cuentos con calma'
+    },
+    {
+        pregunta: '¿Qué ayudaba a crecer la flor?',
+        opciones: ['El agua del riego', 'La pelota', 'El reloj'],
+        respuesta: 'El agua del riego'
+    },
+    {
+        pregunta: '¿Qué color tenía la flor?',
+        opciones: ['Rojo', 'Azul', 'Negro'],
+        respuesta: 'Rojo'
+    },
+    {
+        pregunta: '¿Dónde se posaban las aves?',
+        opciones: ['En el árbol', 'En la cocina', 'En el techo del auto'],
+        respuesta: 'En el árbol'
+    },
+    {
+        pregunta: '¿Qué abría cada libro?',
+        opciones: ['Una puerta a la imaginación', 'Un cajón vacío', 'Una nueva mochila'],
+        respuesta: 'Una puerta a la imaginación'
+    }
+];
+
+const EJEMPLOS_RESTA = [
+    { fruta: '🍎', texto: '7 manzanas - 2 manzanas', resultado: 5 },
+    { fruta: '🍐', texto: '9 peras - 3 peras', resultado: 6 },
+    { fruta: '🍊', texto: '8 naranjas - 4 naranjas', resultado: 4 },
+    { fruta: '🍓', texto: '10 fresas - 5 fresas', resultado: 5 },
+    { fruta: '🍇', texto: '6 uvas - 2 uvas', resultado: 4 },
+    { fruta: '🍉', texto: '12 sandías - 4 sandías', resultado: 8 },
+    { fruta: '🍋', texto: '9 limones - 1 limón', resultado: 8 },
+    { fruta: '🍍', texto: '11 piñas - 3 piñas', resultado: 8 },
+    { fruta: '🍒', texto: '10 cerezas - 6 cerezas', resultado: 4 },
+    { fruta: '🥭', texto: '7 mangos - 2 mangos', resultado: 5 }
+];
+
+const EJERCICIOS_RESTA = [
+    { pregunta: '🍎 8 manzanas - 3 manzanas =', respuesta: 5 },
+    { pregunta: '🍐 7 peras - 2 peras =', respuesta: 5 },
+    { pregunta: '🍊 9 naranjas - 4 naranjas =', respuesta: 5 },
+    { pregunta: '🍓 6 fresas - 1 fresa =', respuesta: 5 },
+    { pregunta: '🍇 10 uvas - 6 uvas =', respuesta: 4 },
+    { pregunta: '🍉 11 sandías - 3 sandías =', respuesta: 8 },
+    { pregunta: '🍋 12 limones - 5 limones =', respuesta: 7 },
+    { pregunta: '🍍 14 piñas - 6 piñas =', respuesta: 8 },
+    { pregunta: '🍒 15 cerezas - 7 cerezas =', respuesta: 8 },
+    { pregunta: '🥭 13 mangos - 4 mangos =', respuesta: 9 },
+    { pregunta: '🍇 16 uvas - 9 uvas =', respuesta: 7 },
+    { pregunta: '🍓 17 fresas - 8 fresas =', respuesta: 9 }
+];
+
+const TAMANO_BLOQUE_SUMA = 6;
+const TAMANO_BLOQUE_RESTA = 6;
+let medallaTimer = null;
+let preguntasInicialesActuales = [];
+let siguienteActividadInicial = 'renderMenuInicial()';
+let bloquesMatematicos = {
+    suma: [],
+    resta: []
+};
+
+function mezclarArray(array) {
+    const copia = [...array];
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+}
+
+function prepararBloquesMatematicos() {
+    const sumaMezclada = mezclarArray(EJERCICIOS_SUMA);
+    const restaMezclada = mezclarArray(EJERCICIOS_RESTA);
+    return {
+        suma: [
+            sumaMezclada.slice(0, TAMANO_BLOQUE_SUMA),
+            sumaMezclada.slice(TAMANO_BLOQUE_SUMA, TAMANO_BLOQUE_SUMA * 2)
+        ],
+        resta: [
+            restaMezclada.slice(0, TAMANO_BLOQUE_RESTA),
+            restaMezclada.slice(TAMANO_BLOQUE_RESTA, TAMANO_BLOQUE_RESTA * 2)
+        ]
+    };
+}
+
+function mostrarMedalla(titulo, texto, segundos = 25, callback = null) {
+    const medalla = document.getElementById('medallaMatematica');
+    const tituloMedalla = document.getElementById('tituloMedalla');
+    const textoMedalla = document.getElementById('textoMedalla');
+
+    tituloMedalla.textContent = titulo;
+    textoMedalla.textContent = texto;
+    medalla.classList.add('visible');
+
+    clearTimeout(medallaTimer);
+    medallaTimer = setTimeout(() => {
+        medalla.classList.remove('visible');
+        if (typeof callback === 'function') {
+            callback();
+        }
+    }, segundos * 1000);
+}
+
+function abrirLeccionMatematica() {
+    bloquesMatematicos = prepararBloquesMatematicos();
+    document.getElementById('modalLeccionMatematica').classList.add('active');
+    renderMenuMatematicas();
+}
+
+function cerrarLeccionMatematica() {
+    document.getElementById('modalLeccionMatematica').classList.remove('active');
+    document.getElementById('pantallaLeccionMatematica').innerHTML = '';
+    const medalla = document.getElementById('medallaMatematica');
+    medalla.classList.remove('visible');
+    clearTimeout(medallaTimer);
+}
+
+function abrirLeccionLectura() {
+    document.getElementById('modalLeccionLectura').classList.add('active');
+    renderMenuLectura();
+}
+
+function cerrarLeccionLectura() {
+    document.getElementById('modalLeccionLectura').classList.remove('active');
+    document.getElementById('pantallaLeccionLectura').innerHTML = '';
+    const medalla = document.getElementById('medallaMatematica');
+    medalla.classList.remove('visible');
+    clearTimeout(medallaTimer);
+}
+
+function abrirLeccionGraficos() {
+    document.getElementById('modalLeccionGraficos').classList.add('active');
+    renderMenuGraficos();
+}
+
+function cerrarLeccionGraficos() {
+    document.getElementById('modalLeccionGraficos').classList.remove('active');
+    document.getElementById('pantallaLeccionGraficos').innerHTML = '';
+    const medalla = document.getElementById('medallaMatematica');
+    medalla.classList.remove('visible');
+    clearTimeout(medallaTimer);
+}
+
+const PERFIL_ID_LECCION_7 = '{{ perfil_id|default:""|escapejs }}';
+const CLAVE_PROGRESO_LECCION_7 = `pasitos_leccion_7_convivencia_${PERFIL_ID_LECCION_7}`;
+const progresoLeccion7Inicial = { barrio: 0, respeto: 0, ambiente: 0 };
+let progresoLeccion7 = cargarProgresoLeccion7();
+
+function cargarProgresoLeccion7() {
+    try {
+        const guardado = JSON.parse(localStorage.getItem(CLAVE_PROGRESO_LECCION_7) || '{}');
+        return {
+            barrio: Math.min(Number(guardado.barrio) || 0, 3),
+            respeto: Math.min(Number(guardado.respeto) || 0, 3),
+            ambiente: Math.min(Number(guardado.ambiente) || 0, 3)
+        };
+    } catch (error) {
+        return { ...progresoLeccion7Inicial };
+    }
+}
+
+function guardarProgresoLeccion7() {
+    localStorage.setItem(CLAVE_PROGRESO_LECCION_7, JSON.stringify(progresoLeccion7));
+}
+
+function abrirLeccionConvivencia() {
+    document.getElementById('modalLeccionConvivencia').classList.add('active');
+    renderMenuConvivencia();
+}
+
+function cerrarLeccionConvivencia() {
+    document.getElementById('modalLeccionConvivencia').classList.remove('active');
+    document.getElementById('pantallaLeccionConvivencia').innerHTML = '';
+    document.getElementById('medallaMatematica').classList.remove('visible');
+    clearTimeout(medallaTimer);
+}
+
+function renderMenuConvivencia() {
+    const pantalla = document.getElementById('pantallaLeccionConvivencia');
+    const estadoActividad = actividad => progresoLeccion7[actividad] >= 3 ? '<span style="display:block;color:#2e9d55;font-weight:800;margin-bottom:4px;">✓ Completado</span>' : '';
+    const botonActividad = (actividad, funcion, clase) => `<button class="btn-matematica ${clase || ''}" onclick="iniciarActividadConvivencia('${actividad}', ${funcion})">${progresoLeccion7[actividad] >= 3 ? 'Volver a jugar' : 'Empezar'}</button>`;
+    pantalla.innerHTML = `
+        <div class="cabecera-seccion">
+            <h2>Aprende jugando</h2>
+            <p>Descubre cómo cuidar tu entorno, convivir con respeto y convertirte en un gran ciudadano de tu comunidad.</p>
+        </div>
+        <div class="tarjetas-matematicas">
+            <div class="tarjeta-matematica">${estadoActividad('barrio')}<div class="icono-tarjeta">🏘️</div><h3>Mi Barrio Seguro</h3><p>Explora el mapa, identifica lugares seguros como parques y aprende normas de educación vial.</p>${botonActividad('barrio', 'renderBarrioSeguro', '')}</div>
+            <div class="tarjeta-matematica">${estadoActividad('respeto')}<div class="icono-tarjeta">🤝</div><h3>Escuela de Respeto</h3><p>Resuelve dilemas sobre empatía, diálogo y cómo solucionar pequeños conflictos con tus amigos.</p>${botonActividad('respeto', 'renderEscuelaRespeto', 'secundario')}</div>
+            <div class="tarjeta-matematica">${estadoActividad('ambiente')}<div class="icono-tarjeta">🌱</div><h3>Guardián Ambiental</h3><p>Completa misiones de reciclaje, cuidado del agua y protección de los animales.</p>${botonActividad('ambiente', 'iniciarGuardianAmbiental', 'terciario')}</div>
+        </div>
+    `;
+}
+
+let nivelPartidaLeccion7 = { barrio: 0, respeto: 0, ambiente: 0 };
+let actividadRejugandoLeccion7 = { barrio: false, respeto: false, ambiente: false };
+
+function iniciarActividadConvivencia(actividad, funcion) {
+    nivelPartidaLeccion7[actividad] = 0;
+    actividadRejugandoLeccion7[actividad] = progresoLeccion7[actividad] >= 3;
+    funcion();
+}
+
+function progresoLeccion7Actualizado(actividad, mensaje, siguiente) {
+    const esRejugada = actividadRejugandoLeccion7[actividad];
+    if (!esRejugada) progresoLeccion7[actividad] = Math.min(progresoLeccion7[actividad] + 1, 3);
+    nivelPartidaLeccion7[actividad] = Math.min(nivelPartidaLeccion7[actividad] + 1, 3);
+    if (!esRejugada) guardarProgresoLeccion7();
+    if (esRejugada && nivelPartidaLeccion7[actividad] < 3) {
+        return mostrarMedalla('¡Nivel superado!', mensaje, 3, siguiente);
+    }
+    const todasCompletas = Object.values(progresoLeccion7).every(valor => valor >= 3);
+    if (todasCompletas) {
+        mostrarMedalla('¡Felicitaciones!', '🏅 Medalla de Logro: Vecino Amigable. Completaste la Lección 7.', 12, () => cerrarLeccionConvivencia());
+    } else if (progresoLeccion7[actividad] >= 3) {
+        mostrarMedalla('¡Actividad completa!', mensaje, 8, () => renderMenuConvivencia());
+    } else {
+        mostrarMedalla('¡Nivel superado!', mensaje, 3, siguiente);
+    }
+}
+
+function encabezadoConvivencia(actividad, titulo, descripcion) {
+    const nivel = Math.min(nivelPartidaLeccion7[actividad] + 1, 3);
+    return `<div class="convivencia-juego"><div class="convivencia-progreso">${titulo} · Nivel ${nivel} de 3</div><div class="cabecera-seccion"><h2>${titulo}</h2><p>${descripcion}</p></div>`;
+}
+
+const NIVELES_BARRIO = [
+    { titulo: 'Cruza con seguridad', objeto: '🧒', accion: 'Arrastra al niño al paso peatonal.', destinos: [{ icono: '🚦', texto: 'Semáforo' }, { icono: '🚸', texto: 'Paso peatonal' }, { icono: '🌳', texto: 'Parque' }], correcto: 1 },
+    { titulo: 'Encuentra un lugar seguro', objeto: '👧', accion: 'Lleva a la niña al Parque para jugar.', destinos: [{ icono: '🏥', texto: 'Hospital' }, { icono: '🏞️', texto: 'Parque' }, { icono: '🚗', texto: 'Calle con tráfico' }], correcto: 1 },
+    { titulo: 'Ayuda a la comunidad', objeto: '🧑‍🤝‍🧑', accion: 'Coloca a los vecinos donde pueden reunirse y dialogar.', destinos: [{ icono: '🏠', texto: 'Centro comunitario' }, { icono: '🛣️', texto: 'Carretera' }, { icono: '🚧', texto: 'Zona de obras' }], correcto: 0 }
+];
+
+function renderBarrioSeguro() {
+    const nivel = NIVELES_BARRIO[nivelPartidaLeccion7.barrio];
+    if (!nivel) return renderMenuConvivencia();
+    const pantalla = document.getElementById('pantallaLeccionConvivencia');
+    pantalla.innerHTML = `${encabezadoConvivencia('barrio', 'Mi Barrio Seguro', nivel.accion)}<div class="convivencia-escena"><div class="escena-card objeto-arrastrable" draggable="true" id="objetoBarrio"><span class="escena-icono">${nivel.objeto}</span>Arrástrame al lugar correcto</div>${nivel.destinos.map((destino, indice) => `<button class="escena-card destino-barrio" data-indice="${indice}"><span class="escena-icono">${destino.icono}</span>${destino.texto}</button>`).join('')}</div><div class="convivencia-feedback" id="feedbackConvivencia"></div><div class="acciones-matematicas"><button class="btn-matematica secundario" onclick="renderMenuConvivencia()">Volver</button></div></div>`;
+    const feedback = document.getElementById('feedbackConvivencia');
+    const comprobar = indice => {
+        if (indice === nivel.correcto) {
+            feedback.className = 'convivencia-feedback visible correcto'; feedback.textContent = '¡Muy bien! Elegiste el lugar correcto!S.';
+            progresoLeccion7Actualizado('barrio', '🏅 Completaste esta misión del barrio.', renderBarrioSeguro);
+        } else { feedback.className = 'convivencia-feedback visible incorrecto'; feedback.textContent = 'Observa las señales y prueba otro lugar.'; }
+    };
+    document.querySelectorAll('.destino-barrio').forEach(destino => destino.onclick = () => comprobar(Number(destino.dataset.indice)));
+    const objeto = document.getElementById('objetoBarrio');
+    objeto.onclick = () => comprobar(nivel.correcto);
+    objeto.ondragstart = event => event.dataTransfer.setData('text/plain', 'barrio');
+    document.querySelectorAll('.destino-barrio').forEach(destino => { destino.ondragover = event => { event.preventDefault(); destino.classList.add('seleccionado'); }; destino.ondragleave = () => destino.classList.remove('seleccionado'); destino.ondrop = event => { event.preventDefault(); destino.classList.remove('seleccionado'); comprobar(Number(destino.dataset.indice)); }; });
+}
+
+const NIVELES_RESPETO = [
+    ['Un amigo quedó fuera del juego. ¿Qué haces?', ['Invitarlo a jugar', 'Decirle que se vaya', 'Ignorarlo'], 0],
+    ['Dos compañeros quieren el mismo juguete. ¿Qué solución ayuda?', ['Gritar más fuerte', 'Turnarse y compartir', 'Esconder el juguete'], 1],
+    ['Alguien está triste. ¿Cómo muestras empatía?', ['Escuchar y preguntar cómo ayudar', 'Reírse', 'Cambiar de tema sin mirar'], 0]
+];
+
+function renderEscuelaRespeto() {
+    const nivel = NIVELES_RESPETO[nivelPartidaLeccion7.respeto];
+    if (!nivel) return renderMenuConvivencia();
+    const pantalla = document.getElementById('pantallaLeccionConvivencia');
+    pantalla.innerHTML = `${encabezadoConvivencia('respeto', 'Escuela de Respeto', nivel[0])}<div class="convivencia-escena">${nivel[1].map((opcion, indice) => `<button class="respuesta-card" data-indice="${indice}"><span class="escena-icono">${['🤗', '💬', '🙈'][indice]}</span>${opcion}</button>`).join('')}</div><div class="convivencia-feedback" id="feedbackConvivencia"></div><div class="acciones-matematicas"><button class="btn-matematica secundario" onclick="renderMenuConvivencia()">Volver</button></div></div>`;
+    document.querySelectorAll('.respuesta-card').forEach(opcion => opcion.onclick = () => { const feedback = document.getElementById('feedbackConvivencia'); if (Number(opcion.dataset.indice) === nivel[2]) { feedback.className = 'convivencia-feedback visible correcto'; feedback.textContent = '¡Excelente! Esa respuesta demuestra respeto.'; progresoLeccion7Actualizado('respeto', '🏅 Completaste esta situación con empatía.', renderEscuelaRespeto); } else { feedback.className = 'convivencia-feedback visible incorrecto'; feedback.textContent = 'Piensa cómo se sentiría la otra persona e inténtalo otra vez.'; } });
+}
+
+const NIVELES_AMBIENTE = [
+    { titulo: 'Clasifica los residuos', objetos: [['🍌', 'orgánico', 'Cáscara de plátano'], ['🥤', 'plastico', 'Botella plástica'], ['📄', 'papel', 'Hoja de papel']], destinos: [['🗑️', 'orgánico', 'Bote verde: orgánico'], ['🗑️', 'plastico', 'Bote amarillo: plástico'], ['🗑️', 'papel', 'Bote azul: papel']] },
+    { titulo: 'Protege a los animales', objetos: [['🐦', 'animal', 'Pájaro'], ['🐢', 'animal', 'Tortuga'], ['🗑️', 'basura', 'Bote de basura']], destinos: [['🌳', 'animal', 'Naturaleza / Bosque'], ['♻️', 'basura', 'Bote de basura'], ['🚗', 'calle', 'Lejos de los animales']] },
+    { titulo: 'Cuida el agua', objetos: [['🚰', 'grifo', 'Grifo goteando']], destinos: [['🤲', 'cerrar', 'Cerrar el grifo'], ['🚰', 'dejar abierto', 'Dejarlo abierto']] }
+];
+
+function renderIntroduccionAmbiental() {
+    const pantalla = document.getElementById('pantallaLeccionConvivencia');
+    pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Antes de jugar: conoce los residuos</div><div class="cabecera-seccion"><h2>♻️ ¿Dónde va cada cosa?</h2><p>Aprende a reconocer la basura orgánica, el plástico y el papel.</p></div><div class="guia-ambiental"><div class="tarjeta-matematica"><div class="icono-tarjeta">🍌</div><h3>Orgánico · Bote verde</h3><p>Cáscaras de frutas, comida y restos naturales.</p></div><div class="tarjeta-matematica"><div class="icono-tarjeta">🥤</div><h3>Plástico · Bote amarillo</h3><p>Botellas, vasos y envoltorios.</p></div><div class="tarjeta-matematica"><div class="icono-tarjeta">📄</div><h3>Papel · Bote azul</h3><p>Hojas de cuaderno, periódicos y cajas.</p></div></div><div class="acciones-matematicas"><button class="btn-matematica terciario" onclick="renderGuardianAmbiental()">¡Entendido, a jugar!</button><button class="btn-matematica secundario" onclick="renderMenuConvivencia()">Volver</button></div></div>`;
+}
+
+function iniciarGuardianAmbiental() {
+    nivelPartidaLeccion7.ambiente = 0;
+    actividadRejugandoLeccion7.ambiente = progresoLeccion7.ambiente >= 3;
+    renderIntroduccionAmbiental();
+}
+
+function renderGuardianAmbiental() {
+    const nivel = NIVELES_AMBIENTE[nivelPartidaLeccion7.ambiente];
+    if (!nivel) return renderMenuConvivencia();
+    const pantalla = document.getElementById('pantallaLeccionConvivencia');
+    const esAgua = nivel.objetos[0][1] === 'grifo';
+    const esClasificacion = nivel.titulo === 'Clasifica los residuos';
+    const instruccion = esAgua ? 'El grifo está goteando. ¿Qué debes hacer para ahorrar agua?' : nivel.titulo === 'Protege a los animales' ? 'Ayuda a proteger a los animales. Arrastra a los animales (Pájaro, Tortuga) hacia la Naturaleza/Bosque (Árbol) y la basura (Bote de basura) lejos de ellos.' : `${nivel.titulo}. Arrastra cada objeto a su bote de reciclaje correcto.`;
+    pantalla.innerHTML = `${encabezadoConvivencia('ambiente', 'Guardián Ambiental', instruccion)}<div class="convivencia-escena">${nivel.objetos.map((objeto, indice) => `<div class="escena-card objeto-ambiente" draggable="true" data-indice="${indice}" data-tipo="${objeto[1]}"><span class="escena-icono">${objeto[0]}</span>${objeto[2]}</div>`).join('')}${nivel.destinos.map((destino, indice) => `<button class="escena-card destino-ambiente ${esClasificacion ? 'contenedor-reciclaje' : ''}" data-tipo="${destino[1]}" data-indice="${indice}"><span class="${esClasificacion ? `bote-icono bote-${destino[1]}` : 'escena-icono'}">${destino[0]}</span>${destino[2]}</button>`).join('')}</div><div class="convivencia-feedback" id="feedbackConvivencia"></div><div class="acciones-matematicas"><button class="btn-matematica secundario" onclick="renderMenuConvivencia()">Volver</button></div></div>`;
+    const feedback = document.getElementById('feedbackConvivencia');
+    const objetosPendientes = new Set(nivel.objetos.map((_, indice) => String(indice)));
+    let objetoSeleccionado = null;
+    const comprobar = (destino, indiceObjeto) => {
+        const objeto = nivel.objetos[indiceObjeto];
+        if (!objeto || destino.dataset.tipo !== (esAgua ? 'cerrar' : objeto[1])) {
+            feedback.className = 'convivencia-feedback visible incorrecto';
+            feedback.textContent = 'Ese no es el lugar correcto. Observa los símbolos.';
+            return;
+        }
+        objetosPendientes.delete(String(indiceObjeto));
+        document.querySelectorAll('.objeto-ambiente')[indiceObjeto].style.opacity = '.35';
+        feedback.className = 'convivencia-feedback visible correcto';
+        feedback.textContent = esAgua ? '¡Muy bien! Cerraste el grifo y ahorraste agua.' : '¡Muy bien! Ese es en la opcion correcta.';
+        if (objetosPendientes.size === 0) progresoLeccion7Actualizado('ambiente', '🏅 Completaste una misión ambiental.', renderGuardianAmbiental);
+    };
+    document.querySelectorAll('.destino-ambiente').forEach(destino => {
+        destino.onclick = () => { if (objetoSeleccionado !== null) { comprobar(destino, objetoSeleccionado); objetoSeleccionado = null; } else if (esAgua) comprobar(destino, 0); };
+        destino.ondragover = event => event.preventDefault();
+        destino.ondrop = event => { event.preventDefault(); comprobar(destino, Number(event.dataTransfer.getData('text/plain'))); };
+    });
+    document.querySelectorAll('.objeto-ambiente').forEach((objeto, indice) => {
+        objeto.onclick = () => { objetoSeleccionado = indice; objeto.classList.add('seleccionado'); };
+        objeto.ondragstart = event => event.dataTransfer.setData('text/plain', String(indice));
+    });
+}
+
+const PERFIL_ID_LECCION_8 = '{{ perfil_id|default:""|escapejs }}';
+const CLAVE_PROGRESO_LECCION_8 = `pasitos_leccion_8_animales_${PERFIL_ID_LECCION_8}`;
+let progresoLeccion8 = cargarProgresoLeccion8();
+let nivelHabitatActual = 0;
+let nivelTriviaActual = 0;
+
+function cargarProgresoLeccion8() {
+    try {
+        const guardado = JSON.parse(localStorage.getItem(CLAVE_PROGRESO_LECCION_8) || '{}');
+        return { enciclopedia: Boolean(guardado.enciclopedia), habitats: Math.min(Number(guardado.habitats) || 0, 3), trivia: Math.min(Number(guardado.trivia) || 0, 3) };
+    } catch (error) { return { enciclopedia: false, habitats: 0, trivia: 0 }; }
+}
+
+function guardarProgresoLeccion8() { localStorage.setItem(CLAVE_PROGRESO_LECCION_8, JSON.stringify(progresoLeccion8)); }
+function abrirLeccionAnimales() { document.getElementById('modalLeccionAnimales').classList.add('active'); renderMenuAnimales(); }
+function cerrarLeccionAnimales() { document.getElementById('modalLeccionAnimales').classList.remove('active'); document.getElementById('pantallaLeccionAnimales').innerHTML = ''; document.getElementById('medallaMatematica').classList.remove('visible'); clearTimeout(medallaTimer); }
+function insigniaAnimal(actividad) { return (actividad === 'enciclopedia' && progresoLeccion8.enciclopedia) || (actividad === 'habitats' && progresoLeccion8.habitats >= 3) || (actividad === 'trivia' && progresoLeccion8.trivia >= 3) ? '<span style="display:block;color:#2e9d55;font-weight:800;margin-bottom:4px;">✓ Completado</span>' : ''; }
+function botonAnimal(actividad, funcion, texto, clase) { return `<button class="btn-matematica ${clase || ''}" onclick="${funcion}()">${texto}</button>`; }
+function completarLeccion8(actividad, mensaje, siguiente) {
+    if (actividad === 'enciclopedia') progresoLeccion8.enciclopedia = true;
+    if (actividad === 'habitats') progresoLeccion8.habitats = 3;
+    if (actividad === 'trivia') progresoLeccion8.trivia = 3;
+    guardarProgresoLeccion8();
+    if (progresoLeccion8.enciclopedia && progresoLeccion8.habitats >= 3 && progresoLeccion8.trivia >= 3) return mostrarMedalla('¡Felicitaciones!', '🏅 Medalla de Logro: Explorador de la Naturaleza.', 12, cerrarLeccionAnimales);
+    mostrarMedalla('¡Muy bien!', mensaje, 4, siguiente || renderMenuAnimales);
+}
+
+const FICHAS_ANIMALES = [
+    ['🦁','León','Mamífero','Sabana y selva','Carnívoro','Su rugido puede escucharse a varios kilómetros.'], ['🦭','León Marino','Mamífero','Mar y costas','Carnívoro','Descansa en grupos sobre las rocas.'], ['🐻','Oso','Mamífero','Bosque','Omnívoro','Algunos osos duermen durante el invierno.'], ['🐘','Elefante','Mamífero','Sabana','Herbívoro','Es el animal terrestre más grande.'], ['🐶','Perro','Mamífero','Hogar','Omnívoro','Puede aprender muchas palabras y señales.'],
+    ['🦅','Águila','Ave','Montañas y bosques','Carnívoro','Tiene una vista excelente.'], ['🦆','Pato','Ave','Lagos y ríos','Omnívoro','Sus plumas repelen el agua.'], ['🦜','Guacamaya','Ave','Selva','Herbívoro','Sus plumas tienen colores brillantes.'], ['🐢','Tortuga','Reptil','Mar y tierra','Herbívoro','Su caparazón la protege.'], ['🐸','Rana','Anfibio','Charcas y humedales','Insectívoro','Salta y también puede nadar.'],
+    ['🐊','Cocodrilo','Reptil','Ríos y pantanos','Carnívoro','Sus dientes se renuevan muchas veces.'], ['🐬','Delfín','Mamífero','Océano','Carnívoro','Se comunica con sonidos y silbidos.'], ['🐠','Pez Payaso','Pez','Arrecife de coral','Omnívoro','Vive entre los tentáculos de una anémona.'], ['🐙','Pulpo','Molusco','Océano','Carnívoro','Tiene tres corazones.'], ['🦋','Mariposa','Insecto','Jardines y bosques','Herbívoro','Prueba los sabores con sus patas.']
+];
+
+function renderMenuAnimales() {
+    const pantalla = document.getElementById('pantallaLeccionAnimales');
+    pantalla.innerHTML = `<div class="cabecera-seccion"><h2>Aprende jugando</h2><p>Descubre cómo viven los animales, sus hábitats y características antes de poner a prueba lo aprendido en los juegos.</p></div><div class="tarjetas-matematicas"><div class="tarjeta-matematica">${insigniaAnimal('enciclopedia')}<div class="icono-tarjeta">📚</div><h3>Enciclopedia Animal</h3><p>Explora las fichas de 15 animales diferentes para aprender sobre su hábitat, alimentación y curiosidades.</p>${botonAnimal('enciclopedia', 'iniciarEnciclopedia', 'Aprender')}</div><div class="tarjeta-matematica">${insigniaAnimal('habitats')}<div class="icono-tarjeta">🌍</div><h3>Clasificación de Hábitats</h3><p>Relaciona a cada animal con su ecosistema correcto (Selva, Océano, Bosque o Granja).</p>${botonAnimal('habitats', 'iniciarHabitats', 'Empezar', 'secundario')}</div><div class="tarjeta-matematica">${insigniaAnimal('trivia')}<div class="icono-tarjeta">❓</div><h3>Adivina el Animal</h3><p>Resuelve divertidas adivinanzas analizando las características de cada especie.</p>${botonAnimal('trivia', 'iniciarTrivia', 'Empezar', 'terciario')}</div></div>`;
+}
+
+function iniciarEnciclopedia() {
+    const revisadas = new Set();
+    const pantalla = document.getElementById('pantallaLeccionAnimales');
+    pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Enciclopedia Animal · Revisa las 15 fichas</div><div class="tarjetas-matematicas">${FICHAS_ANIMALES.map((animal, indice) => `<article class="tarjeta-matematica animal-ficha" data-animal="${indice}"><span class="animal-imagen">${animal[0]}</span><h3>${animal[1]}</h3><div class="animal-datos"><span><strong>Tipo:</strong> ${animal[2]}</span><span><strong>Hábitat:</strong> ${animal[3]}</span><span><strong>Alimentación:</strong> ${animal[4]}</span><span><strong>¿Sabías qué?</strong> ${animal[5]}</span></div></article>`).join('')}</div><div class="acciones-matematicas"><button class="btn-matematica terciario" id="terminarEnciclopedia">Terminé de revisar</button><button class="btn-matematica secundario" onclick="renderMenuAnimales()">Volver</button></div><div class="convivencia-feedback" id="feedbackAnimales"></div></div>`;
+    document.querySelectorAll('.animal-ficha').forEach(ficha => ficha.onclick = () => { revisadas.add(ficha.dataset.animal); ficha.classList.add('revisada'); });
+    document.getElementById('terminarEnciclopedia').onclick = () => { const feedback = document.getElementById('feedbackAnimales'); if (revisadas.size < FICHAS_ANIMALES.length) { feedback.className = 'convivencia-feedback visible incorrecto'; feedback.textContent = `Aún faltan ${FICHAS_ANIMALES.length - revisadas.size} fichas por revisar.`; return; } feedback.className = 'convivencia-feedback visible correcto'; feedback.textContent = '¡Conoces a los 15 animales!'; completarLeccion8('enciclopedia', '🏅 Enciclopedia completada.', renderMenuAnimales); };
+}
+
+const NIVELES_HABITATS = [
+    { objetos: [['🐬','Delfín','océano'],['🦅','Águila','aire'],['🐘','Elefante','tierra'],['🐄','Vaca','granja']], destinos: [['🌊','Océano','océano'],['☁️','Aire','aire'],['🌳','Tierra / Bosque','tierra'],['🏡','Granja','granja']] },
+    { objetos: [['🦜','Guacamaya','selva'],['🐻','Oso','bosque'],['🐙','Pulpo','océano'],['🐴','Caballo','granja']], destinos: [['🌴','Selva','selva'],['🌲','Bosque','bosque'],['🌊','Océano','océano'],['🏡','Granja','granja']] },
+    { objetos: [['🦁','León','sabana'],['🐢','Tortuga marina','océano'],['🐸','Rana','humedal'],['🦋','Mariposa','jardín']], destinos: [['🌾','Sabana','sabana'],['🐚','Océano','océano'],['💧','Humedal','humedal'],['🌺','Jardín','jardín']] }
+];
+
+function iniciarHabitats() { nivelHabitatActual = 0; renderHabitats(); }
+function renderHabitats() {
+    const nivel = NIVELES_HABITATS[nivelHabitatActual];
+    if (!nivel) return completarLeccion8('habitats', '🏅 Clasificación completada.', renderMenuAnimales);
+    const pantalla = document.getElementById('pantallaLeccionAnimales');
+    pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Clasificación de Hábitats · Nivel ${nivelHabitatActual + 1} de 3</div><div class="cabecera-seccion"><h2>Arrastra cada animal a su ecosistema</h2><p>También puedes tocar un animal y después tocar su hábitat.</p></div><div class="convivencia-escena">${nivel.objetos.map((animal, indice) => `<div class="escena-card objeto-animal" draggable="true" data-indice="${indice}"><span class="escena-icono">${animal[0]}</span>${animal[1]}</div>`).join('')}${nivel.destinos.map((destino, indice) => `<button class="animal-habitat destino-habitat" data-indice="${indice}" data-tipo="${destino[2]}"><span class="escena-icono">${destino[0]}</span>${destino[1]}</button>`).join('')}</div><div class="convivencia-feedback" id="feedbackAnimales"></div><div class="acciones-matematicas"><button class="btn-matematica secundario" onclick="renderMenuAnimales()">Volver</button></div></div>`;
+    const pendientes = new Set(nivel.objetos.map((_, indice) => String(indice))); let seleccionado = null;
+    const comprobar = (destino, indice) => { if (!nivel.objetos[indice] || destino.dataset.tipo !== nivel.objetos[indice][2]) { const f = document.getElementById('feedbackAnimales'); f.className = 'convivencia-feedback visible incorrecto'; f.textContent = 'Observa bien el lugar donde vive este animal.'; return; } pendientes.delete(String(indice)); document.querySelectorAll('.objeto-animal')[indice].style.opacity = '.35'; const f = document.getElementById('feedbackAnimales'); f.className = 'convivencia-feedback visible correcto'; f.textContent = '¡Muy bien!'; if (!pendientes.size) { nivelHabitatActual++; progresoLeccion8.habitats = Math.max(progresoLeccion8.habitats, nivelHabitatActual); guardarProgresoLeccion8(); mostrarMedalla('¡Nivel superado!', `Hábitat ${nivelHabitatActual} completado.`, 3, renderHabitats); } };
+    document.querySelectorAll('.objeto-animal').forEach((objeto, indice) => { objeto.onclick = () => { seleccionado = indice; objeto.classList.add('seleccionado'); }; objeto.ondragstart = event => event.dataTransfer.setData('text/plain', String(indice)); });
+    document.querySelectorAll('.destino-habitat').forEach(destino => { destino.onclick = () => { if (seleccionado !== null) { comprobar(destino, seleccionado); seleccionado = null; } }; destino.ondragover = event => { event.preventDefault(); destino.classList.add('activo'); }; destino.ondragleave = () => destino.classList.remove('activo'); destino.ondrop = event => { event.preventDefault(); destino.classList.remove('activo'); comprobar(destino, Number(event.dataTransfer.getData('text/plain'))); }; });
+}
+
+const TRIVIA_ANIMALES = [
+    ['🦆','Tengo plumas, me gusta el agua y hago “cuac”. ¿Quién soy?',['Pato','León','Pulpo'],0],
+    ['🐘','Tengo una trompa larga, grandes orejas y soy herbívoro. ¿Quién soy?',['Rana','Elefante','Águila'],1],
+    ['🐙','Vivo en el océano, tengo ocho brazos y tres corazones. ¿Quién soy?',['Pulpo','Perro','Mariposa'],0]
+];
+function iniciarTrivia() { nivelTriviaActual = 0; renderTrivia(); }
+function renderTrivia() { const nivel = TRIVIA_ANIMALES[nivelTriviaActual]; if (!nivel) return completarLeccion8('trivia', '🏅 Adivinanzas completadas.', renderMenuAnimales); const pantalla = document.getElementById('pantallaLeccionAnimales'); pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Adivina el Animal · Nivel ${nivelTriviaActual + 1} de 3</div><div class="animal-trivia"><span class="escena-icono">${nivel[0]}</span>${nivel[1]}</div><div class="animal-trivia-opciones">${nivel[2].map((opcion, indice) => `<button class="respuesta-card" data-indice="${indice}">${opcion}</button>`).join('')}</div><div class="convivencia-feedback" id="feedbackAnimales"></div><div class="acciones-matematicas"><button class="btn-matematica secundario" onclick="renderMenuAnimales()">Volver</button></div></div>`; document.querySelectorAll('.animal-trivia-opciones .respuesta-card').forEach(opcion => opcion.onclick = () => { const f = document.getElementById('feedbackAnimales'); if (Number(opcion.dataset.indice) !== nivel[3]) { f.className = 'convivencia-feedback visible incorrecto'; f.textContent = 'Lee las pistas y vuelve a intentarlo.'; return; } f.className = 'convivencia-feedback visible correcto'; f.textContent = '¡Adivinaste!'; nivelTriviaActual++; progresoLeccion8.trivia = Math.max(progresoLeccion8.trivia, nivelTriviaActual); guardarProgresoLeccion8(); mostrarMedalla('¡Nivel superado!', `Adivinanza ${nivelTriviaActual} completada.`, 3, renderTrivia); }); }
+
+const PERFIL_ID_LECCION_9 = '{{ perfil_id|default:""|escapejs }}';
+const CLAVE_PROGRESO_LECCION_9 = `pasitos_leccion_9_orden_${PERFIL_ID_LECCION_9}`;
+let progresoLeccion9 = cargarProgresoLeccion9();
+let nivelCajones = 0;
+let nivelTrenes = 0;
+let nivelIntrusos = 0;
+
+function cargarProgresoLeccion9() {
+    try {
+        const guardado = JSON.parse(localStorage.getItem(CLAVE_PROGRESO_LECCION_9) || '{}');
+        return { cajones: Math.min(Number(guardado.cajones) || 0, 3), trenes: Math.min(Number(guardado.trenes) || 0, 3), intrusos: Math.min(Number(guardado.intrusos) || 0, 3) };
+    } catch (error) { return { cajones: 0, trenes: 0, intrusos: 0 }; }
+}
+function guardarProgresoLeccion9() { localStorage.setItem(CLAVE_PROGRESO_LECCION_9, JSON.stringify(progresoLeccion9)); }
+function abrirLeccionOrden() { document.getElementById('modalLeccionOrden').classList.add('active'); renderTutorialOrden(); }
+function cerrarLeccionOrden() { document.getElementById('modalLeccionOrden').classList.remove('active'); document.getElementById('pantallaLeccionOrden').innerHTML = ''; document.getElementById('medallaMatematica').classList.remove('visible'); clearTimeout(medallaTimer); }
+function marcaOrden(actividad) { return progresoLeccion9[actividad] >= 3 ? '<span style="display:block;color:#2e9d55;font-weight:800;margin-bottom:4px;">✓ Completado</span>' : ''; }
+function completarOrden(actividad, mensaje, siguiente) { progresoLeccion9[actividad] = 3; guardarProgresoLeccion9(); if (Object.values(progresoLeccion9).every(valor => valor >= 3)) return mostrarMedalla('¡Felicitaciones!', '🏅 Medalla de Logro: Maestro del Orden.', 12, cerrarLeccionOrden); mostrarMedalla('¡Muy bien!', mensaje, 4, siguiente || renderMenuOrden); }
+function renderMenuOrden() {
+    const pantalla = document.getElementById('pantallaLeccionOrden');
+    pantalla.innerHTML = `<div class="cabecera-seccion"><h2>¡Ordena el Tesoro!</h2><p>Aprende a agrupar, ordenar secuencias y descubrir intrusos organizando diferentes objetos del día a día.</p></div><div class="tarjetas-matematicas"><div class="tarjeta-matematica">${marcaOrden('cajones')}<div class="icono-tarjeta">🧰</div><h3>Cajones Mágicos</h3><p>Arrastra ropa, juguetes y frutas a sus contenedores correctos según su color, tamaño o categoría.</p><button class="btn-matematica" onclick="iniciarCajones()">Empezar</button></div><div class="tarjeta-matematica">${marcaOrden('trenes')}<div class="icono-tarjeta">🚂</div><h3>Trenes de Secuencias</h3><p>Ordena los vagones del tren siguiendo números, tamaños o los pasos de la rutina diaria.</p><button class="btn-matematica secundario" onclick="iniciarTrenes()">Empezar</button></div><div class="tarjeta-matematica">${marcaOrden('intrusos')}<div class="icono-tarjeta">🔍</div><h3>Detector de Intrusos</h3><p>Encuentra y selecciona el objeto que no pertenece al grupo antes de que finalice el tiempo.</p><button class="btn-matematica terciario" onclick="iniciarIntrusos()">Empezar</button></div></div>`;
+}
+function renderTutorialOrden() {
+    const pantalla = document.getElementById('pantallaLeccionOrden');
+    pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Antes de jugar: aprende los criterios de orden</div><div class="orden-tutorial"><div class="tarjeta-matematica"><div class="icono-tarjeta">📦</div><h3>Por Color o Tamaño</h3><p>Agrupa objetos rojos con rojos, o grandes con grandes.</p></div><div class="tarjeta-matematica"><div class="icono-tarjeta">🚂</div><h3>Por Secuencia</h3><p>Ordena de menor a mayor o sigue una rutina diaria.</p></div><div class="tarjeta-matematica"><div class="icono-tarjeta">🔍</div><h3>Buscar el Intruso</h3><p>Identifica el objeto que no encaja en un grupo.</p></div></div><div class="acciones-matematicas"><button class="btn-matematica terciario" onclick="renderMenuOrden()">¡Entendido, a organizar!</button></div></div>`;
+}
+function iniciarOrden() { renderTutorialOrden(); }
+
+function sonidoOrden(acierto) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    const audio = new AudioContext(); const tono = audio.createOscillator(); const volumen = audio.createGain();
+    tono.frequency.value = acierto ? 660 : 180; tono.type = acierto ? 'sine' : 'triangle'; volumen.gain.value = .06;
+    tono.connect(volumen); volumen.connect(audio.destination); tono.start(); tono.stop(audio.currentTime + (acierto ? .16 : .12));
+}
+
+const NIVELES_CAJONES = [
+    { instruccion: 'Nivel 1: agrupa por color', objetos: [['🍎','Manzana roja','rojo'],['🚒','Camión de bomberos rojo','rojo'],['🍓','Fresa','rojo'],['🧢','Gorra azul','azul'],['🐋','Ballena azul','azul'],['📘','Cuaderno azul','azul']], destinos: [['🧰','Caja de cosas Rojas','rojo'],['🗃️','Caja de cosas Azules','azul']] },
+    { instruccion: 'Nivel 2: agrupa por categoría', objetos: [['👕','Camisa','ropa'],['🍎','Manzana','fruta'],['🧸','Osito','juguete'],['🍌','Banana','fruta']], destinos: [['🍎🍌','Frutera de frutas','fruta'],['🧸🧩','Baúl de juguetes','juguete'],['👚','Armario de ropa','ropa']] },
+    { instruccion: 'Nivel 3: agrupa por tamaño', objetos: [['🐘','Elefante grande','grande'],['🚌','Autobús grande','grande'],['🏠','Casa grande','grande'],['🐭','Ratón pequeño','pequeno'],['🔵','Canica pequeña','pequeno'],['💍','Anillo pequeño','pequeno']], destinos: [['📦','Caja Gigante','grande'],['🎁','Caja Pequeña','pequeno']] }
+];
+function iniciarCajones() { nivelCajones = 0; renderCajones(); }
+function renderCajones() {
+    const nivel = NIVELES_CAJONES[nivelCajones];
+    if (!nivel) return completarOrden('cajones', '🏅 Completaste Cajones Mágicos.', renderMenuOrden);
+    const pantalla = document.getElementById('pantallaLeccionOrden');
+    pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Cajones Mágicos · Nivel ${nivelCajones + 1} de 3</div><div class="cabecera-seccion"><h2>${nivel.instruccion}</h2><p>Arrastra o toca cada objeto y luego elige su contenedor.</p></div><div class="convivencia-escena">${nivel.objetos.map((objeto, indice) => `<div class="escena-card orden-objeto" draggable="true" data-indice="${indice}"><span class="escena-icono">${objeto[0]}</span>${objeto[1]}</div>`).join('')}${nivel.destinos.map((destino, indice) => `<button class="orden-contenedor destino-cajon ${destino[2] === 'rojo' ? 'caja-roja' : destino[2] === 'azul' ? 'caja-azul' : destino[2] === 'fruta' ? 'caja-frutas' : destino[2] === 'juguete' ? 'baul-juguetes' : destino[2] === 'ropa' ? 'armario-ropa' : destino[2] === 'grande' ? 'caja-gigante' : 'caja-pequena'}" data-tipo="${destino[2]}" data-indice="${indice}"><span class="escena-icono">${destino[0]}</span>${destino[1]}</button>`).join('')}</div><div class="convivencia-feedback" id="feedbackOrden"></div><div class="acciones-matematicas"><button class="btn-matematica secundario" onclick="renderMenuOrden()">Volver</button></div></div>`;
+    const pendientes = new Set(nivel.objetos.map((_, indice) => String(indice))); let seleccionado = null;
+    const colocar = (destino, indice) => { const objeto = nivel.objetos[indice]; const feedback = document.getElementById('feedbackOrden'); if (!objeto || destino.dataset.tipo !== objeto[2] || !pendientes.has(String(indice))) { sonidoOrden(false); feedback.className = 'convivencia-feedback visible incorrecto'; feedback.textContent = 'Ese objeto va en otro cajón.'; return; } pendientes.delete(String(indice)); document.querySelectorAll('.orden-objeto')[indice].style.opacity = '.35'; sonidoOrden(true); feedback.className = 'convivencia-feedback visible correcto'; feedback.textContent = '¡Encajó muy bien!'; if (!pendientes.size) { nivelCajones++; mostrarMedalla('¡Nivel superado!', `Nivel ${nivelCajones} de 3 completado.`, 2, renderCajones); } };
+    document.querySelectorAll('.orden-objeto').forEach((objeto, indice) => { objeto.onclick = () => { seleccionado = indice; objeto.classList.add('seleccionado'); }; objeto.ondragstart = event => event.dataTransfer.setData('text/plain', String(indice)); });
+    document.querySelectorAll('.destino-cajon').forEach(destino => { destino.onclick = () => { if (seleccionado !== null) { colocar(destino, seleccionado); seleccionado = null; } }; destino.ondragover = event => { event.preventDefault(); destino.classList.add('activo'); }; destino.ondragleave = () => destino.classList.remove('activo'); destino.ondrop = event => { event.preventDefault(); destino.classList.remove('activo'); colocar(destino, Number(event.dataTransfer.getData('text/plain'))); }; });
+}
+
+const NIVELES_TRENES = [
+    { texto: 'Nivel 1: ordena los números de menor a mayor', vagones: [['3️⃣','Tres','3'],['1️⃣','Uno','1'],['4️⃣','Cuatro','4'],['2️⃣','Dos','2']], orden: ['1','2','3','4'] },
+    { texto: 'Nivel 2: ordena de pequeño a grande', vagones: [['🐘','Grande: elefante','grande'],['🐭','Pequeño: ratón','pequeno'],['🐶','Mediano: perro','mediano']], orden: ['pequeno','mediano','grande'] },
+    { texto: 'Nivel 3: ordena la rutina del día', vagones: [['🌙','Dormir','dormir'],['🍽️','Comer','comer'],['☀️','Despertar','despertar']], orden: ['despertar','comer','dormir'] }
+];
+function iniciarTrenes() { nivelTrenes = 0; renderTrenes(); }
+function renderTrenes() {
+    const nivel = NIVELES_TRENES[nivelTrenes];
+    if (!nivel) return completarOrden('trenes', '🏅 Completaste Trenes de Secuencias.', renderMenuOrden);
+    const pantalla = document.getElementById('pantallaLeccionOrden');
+    const vagonesHtml = nivel.vagones.map((vagon, indice) => `<button class="vagon-orden" draggable="true" data-vagon="${vagon[2]}" data-indice="${indice}"><span class="escena-icono">${vagon[0]}</span><small>${vagon[1]}</small></button>`).join('');
+    const casillasHtml = nivel.orden.map((_, indice) => `<div class="tren-casilla" data-posicion="${indice + 1}" data-slot="${indice}"></div>`).join('');
+    pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Trenes de Secuencias · Nivel ${nivelTrenes + 1} de 3</div><div class="cabecera-seccion"><h2>${nivel.texto}</h2><p>Arrastra cada vagón a una posición de la vía. Puedes moverlos hasta ordenar el tren.</p></div><div class="tren-tablero"><div class="tren-via"><div class="locomotora" aria-label="Locomotora"></div>${casillasHtml}</div><div class="vagon-pool" id="vagonPool">${vagonesHtml}</div></div><div class="convivencia-feedback" id="feedbackOrden"></div><div class="acciones-matematicas"><button class="btn-matematica terciario" id="comprobarTren">Comprobar tren</button><button class="btn-matematica secundario" onclick="renderMenuOrden()">Volver</button></div></div>`;
+    let seleccionado = null;
+    const vagones = document.querySelectorAll('.vagon-orden');
+    const seleccionar = vagon => { vagones.forEach(item => item.classList.remove('seleccionado')); seleccionado = vagon; vagon.classList.add('seleccionado'); };
+    const soltar = (casilla, vagon) => { if (!vagon) return; const anterior = casilla.querySelector('.vagon-orden'); const origen = vagon.parentElement; if (anterior && anterior !== vagon) { origen.appendChild(anterior); } casilla.appendChild(vagon); vagon.classList.remove('seleccionado'); seleccionado = null; };
+    vagones.forEach(vagon => { vagon.onclick = event => { event.stopPropagation(); seleccionar(vagon); }; vagon.ondragstart = event => { seleccionar(vagon); event.dataTransfer.setData('text/plain', vagon.dataset.indice); }; });
+    document.querySelectorAll('.tren-casilla, #vagonPool').forEach(zona => { zona.ondragover = event => { event.preventDefault(); zona.classList.add('activa'); }; zona.ondragleave = () => zona.classList.remove('activa'); zona.ondrop = event => { event.preventDefault(); zona.classList.remove('activa'); const indice = event.dataTransfer.getData('text/plain'); soltar(zona, document.querySelector(`.vagon-orden[data-indice="${indice}"]`)); }; zona.onclick = () => { if (seleccionado) soltar(zona, seleccionado); }; });
+    document.getElementById('comprobarTren').onclick = () => { const posiciones = [...document.querySelectorAll('.tren-casilla')]; const correcto = posiciones.every((casilla, indice) => casilla.querySelector('.vagon-orden')?.dataset.vagon === nivel.orden[indice]); const feedback = document.getElementById('feedbackOrden'); if (!correcto) { sonidoOrden(false); feedback.className = 'convivencia-feedback visible incorrecto'; feedback.textContent = 'Algunos vagones aún necesitan cambiar de lugar.'; return; } sonidoOrden(true); nivelTrenes++; feedback.className = 'convivencia-feedback visible correcto'; feedback.textContent = '¡El tren quedó ordenado!'; mostrarMedalla('¡Nivel superado!', `Nivel ${nivelTrenes} de 3 completado.`, 2, renderTrenes); };
+}
+
+const NIVELES_INTRUSOS = [
+    { texto: 'Encuentra el objeto que no es una fruta.', opciones: ['🍎','🍐','🚗','🍌'], correcto: 2 },
+    { texto: 'Encuentra el intruso: todos son juguetes menos uno.', opciones: ['🧸','🧩','📚','🎲'], correcto: 2 },
+    { texto: 'Encuentra el intruso: todos vuelan menos uno.', opciones: ['🦅','✈️','🐟','🦋'], correcto: 2 }
+];
+function iniciarIntrusos() { nivelIntrusos = 0; renderIntrusos(); }
+function renderIntrusos() {
+    const nivel = NIVELES_INTRUSOS[nivelIntrusos];
+    if (!nivel) return completarOrden('intrusos', '🏅 Completaste Detector de Intrusos.', renderMenuOrden);
+    const pantalla = document.getElementById('pantallaLeccionOrden');
+    pantalla.innerHTML = `<div class="convivencia-juego"><div class="convivencia-progreso">Detector de Intrusos · Nivel ${nivelIntrusos + 1} de 3</div><div class="animal-trivia"><span class="escena-icono">🔍</span>${nivel.texto}</div><div class="intruso-opciones">${nivel.opciones.map((opcion, indice) => `<button class="respuesta-card" data-indice="${indice}"><span class="escena-icono">${opcion}</span>Elegir</button>`).join('')}</div><div class="convivencia-feedback" id="feedbackOrden"></div><div class="acciones-matematicas"><button class="btn-matematica secundario" onclick="renderMenuOrden()">Volver</button></div></div>`;
+    document.querySelectorAll('.intruso-opciones .respuesta-card').forEach(opcion => opcion.onclick = () => { const feedback = document.getElementById('feedbackOrden'); if (Number(opcion.dataset.indice) !== nivel.correcto) { sonidoOrden(false); feedback.className = 'convivencia-feedback visible incorrecto'; feedback.textContent = 'Ese objeto sí pertenece al grupo.'; opcion.classList.add('orden-rebote'); setTimeout(() => opcion.classList.remove('orden-rebote'), 400); return; } sonidoOrden(true); nivelIntrusos++; feedback.className = 'convivencia-feedback visible correcto'; feedback.textContent = '¡Encontraste al intruso!'; mostrarMedalla('¡Nivel superado!', `Nivel ${nivelIntrusos} de 3 completado.`, 2, renderIntrusos); });
+}
+
+const LECCION_INICIAL = {
+    transportes: [
+        { icono: '🚂', titulo: 'Tren', texto: 'Tiene vagones y viaja por las vías.' }, { icono: '🚌', titulo: 'Autobús', texto: 'Lleva personas por la ciudad.' },
+        { icono: '🚗', titulo: 'Carro', texto: 'Tiene ruedas y circula por la calle.' }, { icono: '✈️', titulo: 'Avión', texto: 'Vuela por el cielo.' },
+        { icono: '🚢', titulo: 'Barco', texto: 'Navega por el agua.' }, { icono: '🚲', titulo: 'Bicicleta', texto: 'Se mueve con pedales.' },
+        { icono: '🚑', titulo: 'Ambulancia', texto: 'Transporta personas que necesitan atención médica.' }, { icono: '🚒', titulo: 'Camión de bomberos', texto: 'Ayuda a apagar incendios.' },
+        { icono: '🚁', titulo: 'Helicóptero', texto: 'Vuela usando sus hélices.' }, { icono: '🛴', titulo: 'Patinete', texto: 'Se mueve con impulso y ruedas.' }
+    ],
+    posiciones: [
+        { icono: '⬆️', titulo: 'Arriba', texto: 'Está en la parte superior.' }, { icono: '⬇️', titulo: 'Abajo', texto: 'Está en la parte inferior.' },
+        { icono: '⬅️', titulo: 'Izquierda', texto: 'Está hacia ese lado.' }, { icono: '➡️', titulo: 'Derecha', texto: 'Está hacia ese lado.' },
+        { icono: '🔝', titulo: 'Primero', texto: 'Va antes que los demás.' }, { icono: '🔚', titulo: 'Último', texto: 'Va después de todos.' },
+        { icono: '↔️', titulo: 'En medio', texto: 'Está entre dos objetos.' }, { icono: '📍', titulo: 'Cerca', texto: 'Está a poca distancia.' },
+        { icono: '🔭', titulo: 'Lejos', texto: 'Está a mucha distancia.' }, { icono: '🔢', titulo: 'Orden', texto: 'Organiza los objetos en una secuencia.' }
+    ],
+    practicas: [
+        { icono: '🚂🚃🚃🚃', pregunta: '¿Cuántos vagones tiene este tren?', opciones: ['2', '3', '4'], respuesta: '3' },
+        { icono: '🔴🟡🔵', pregunta: '¿Qué color está en el medio?', opciones: ['Rojo', 'Amarillo', 'Azul'], respuesta: 'Amarillo' },
+        { icono: '1️⃣2️⃣3️⃣', pregunta: '¿Qué número va después del 2?', opciones: ['1', '3', '4'], respuesta: '3' },
+        { icono: '🚗✈️🚢', pregunta: '¿Cuál viaja por el cielo?', opciones: ['Carro', 'Avión', 'Barco'], respuesta: 'Avión' },
+        { icono: '⬆️🔴⬇️', pregunta: '¿Dónde está el círculo?', opciones: ['Arriba', 'En medio', 'Abajo'], respuesta: 'En medio' },
+        { icono: '🚌🚂🚲', pregunta: '¿Cuál va primero?', opciones: ['Autobús', 'Tren', 'Bicicleta'], respuesta: 'Autobús' },
+        { icono: '🔵🟢🔵', pregunta: '¿Qué color se repite?', opciones: ['Azul', 'Verde', 'Rojo'], respuesta: 'Azul' },
+        { icono: '4️⃣5️⃣6️⃣', pregunta: '¿Qué número va antes del 5?', opciones: ['3', '4', '6'], respuesta: '4' },
+        { icono: '🚑🚒', pregunta: '¿Cuál ayuda en una emergencia médica?', opciones: ['Ambulancia', 'Camión de bomberos', 'Tren'], respuesta: 'Ambulancia' },
+        { icono: '🔝🔚', pregunta: '¿Cuál indica el final?', opciones: ['Primero', 'Último', 'En medio'], respuesta: 'Último' }
+    ],
+    preguntasTransportes: [
+        { icono: '🚂', pregunta: '¿Qué transporte viaja por las vías?', opciones: ['Tren', 'Avión', 'Barco'], respuesta: 'Tren' },
+        { icono: '✈️', pregunta: '¿Cuál vuela por el cielo?', opciones: ['Carro', 'Avión', 'Bicicleta'], respuesta: 'Avión' },
+        { icono: '🚢', pregunta: '¿Cuál navega por el agua?', opciones: ['Barco', 'Autobús', 'Tren'], respuesta: 'Barco' },
+        { icono: '🚌', pregunta: '¿Cuál lleva personas por la ciudad?', opciones: ['Autobús', 'Avión', 'Patinete'], respuesta: 'Autobús' },
+        { icono: '🚲', pregunta: '¿Cuál tiene pedales?', opciones: ['Bicicleta', 'Barco', 'Helicóptero'], respuesta: 'Bicicleta' },
+        { icono: '🚑', pregunta: '¿Cuál ayuda en una emergencia médica?', opciones: ['Ambulancia', 'Tren', 'Carro'], respuesta: 'Ambulancia' },
+        { icono: '🚒', pregunta: '¿Cuál ayuda a apagar incendios?', opciones: ['Camión de bomberos', 'Barco', 'Bicicleta'], respuesta: 'Camión de bomberos' },
+        { icono: '🚁', pregunta: '¿Cuál vuela con hélices?', opciones: ['Helicóptero', 'Autobús', 'Barco'], respuesta: 'Helicóptero' },
+        { icono: '🚗', pregunta: '¿Cuál circula por la calle?', opciones: ['Carro', 'Avión', 'Tren'], respuesta: 'Carro' },
+        { icono: '🛴', pregunta: '¿Cuál se mueve con impulso y ruedas?', opciones: ['Patinete', 'Barco', 'Ambulancia'], respuesta: 'Patinete' }
+    ],
+    preguntasPosiciones: [
+        { icono: '⬆️', pregunta: '¿Qué palabra indica la parte superior?', opciones: ['Arriba', 'Abajo', 'Lejos'], respuesta: 'Arriba' },
+        { icono: '⬇️', pregunta: '¿Qué palabra indica la parte inferior?', opciones: ['Cerca', 'Abajo', 'Primero'], respuesta: 'Abajo' },
+        { icono: '⬅️', pregunta: '¿Hacia qué lado apunta la flecha?', opciones: ['Derecha', 'Izquierda', 'En medio'], respuesta: 'Izquierda' },
+        { icono: '➡️', pregunta: '¿Hacia qué lado apunta la flecha?', opciones: ['Izquierda', 'Último', 'Derecha'], respuesta: 'Derecha' },
+        { icono: '🔝', pregunta: '¿Qué lugar va antes que los demás?', opciones: ['Último', 'Primero', 'Lejos'], respuesta: 'Primero' },
+        { icono: '🔚', pregunta: '¿Qué lugar va después de todos?', opciones: ['En medio', 'Cerca', 'Último'], respuesta: 'Último' },
+        { icono: '↔️', pregunta: '¿Qué significa estar entre dos objetos?', opciones: ['En medio', 'Arriba', 'Lejos'], respuesta: 'En medio' },
+        { icono: '📍', pregunta: '¿Qué significa estar a poca distancia?', opciones: ['Lejos', 'Cerca', 'Abajo'], respuesta: 'Cerca' },
+        { icono: '🔭', pregunta: '¿Qué significa estar a mucha distancia?', opciones: ['Cerca', 'Primero', 'Lejos'], respuesta: 'Lejos' },
+        { icono: '🔢', pregunta: '¿Qué debemos hacer para colocar objetos correctamente?', opciones: ['Ordenarlos', 'Esconderlos', 'Mezclarlos'], respuesta: 'Ordenarlos' }
+    ]
+};
+
+function abrirLeccionInicial() {
+    document.getElementById('modalLeccionInicial').classList.add('active');
+    renderMenuInicial();
+}
+
+function cerrarLeccionInicial() {
+    document.getElementById('modalLeccionInicial').classList.remove('active');
+    document.getElementById('pantallaLeccionInicial').innerHTML = '';
+    document.getElementById('medallaMatematica').classList.remove('visible');
+    clearTimeout(medallaTimer);
+}
+
+function renderMenuInicial() {
+    const pantalla = document.getElementById('pantallaLeccionInicial');
+    pantalla.innerHTML = `
+        <div class="cabecera-seccion">
+            <h2>🚦 Aprende jugando</h2>
+            <p>Conoce medios de transporte, posiciones y orden. Luego practica lo aprendido.</p>
+        </div>
+        <div class="tarjetas-matematicas">
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">🚂</div><h3>Medios de transporte</h3><p>Descubre cómo se llaman y cómo se mueven.</p><button class="btn-matematica" onclick="renderTransportesInicial()">Empezar</button></div>
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">⬆️➡️</div><h3>Posición y orden</h3><p>Aprende arriba, abajo, primero y último.</p><button class="btn-matematica secundario" onclick="renderPosicionesInicial()">Empezar</button></div>
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">🧠</div><h3>Actividades prácticas</h3><p>Cuenta vagones, asocia colores y arma secuencias.</p><button class="btn-matematica terciario" onclick="renderPracticasInicial()">Empezar</button></div>
+        </div>
+    `;
+}
+
+function renderTarjetasInicial(titulo, descripcion, items, siguiente) {
+    const pantalla = document.getElementById('pantallaLeccionInicial');
+    pantalla.innerHTML = `<div class="contenedor-seccion-matematica"><div class="cabecera-seccion"><h2>${titulo}</h2><p>${descripcion}</p></div><div class="tarjetas-matematicas">${items.map(item => `<div class="tarjeta-matematica"><div class="icono-tarjeta">${item.icono}</div><h3>${item.titulo}</h3><p>${item.texto}</p></div>`).join('')}</div><div class="acciones-matematicas"><button class="btn-matematica" onclick="${siguiente}">Continuar</button><button class="btn-matematica secundario" onclick="renderMenuInicial()">Volver</button></div></div>`;
+}
+
+function renderTransportesInicial() { renderTarjetasInicial('🚗 Medios de transporte', 'Observa los 10 transportes y después responde 10 preguntas.', LECCION_INICIAL.transportes, 'renderPreguntasInicial(\'🚗 Prueba de transportes\', LECCION_INICIAL.preguntasTransportes, \'renderPosicionesInicial()\')'); }
+function renderPosicionesInicial() { renderTarjetasInicial('📍 Posición y orden', 'Observa los 10 conceptos y después responde 10 preguntas.', LECCION_INICIAL.posiciones, 'renderPreguntasInicial(\'📍 Prueba de posición y orden\', LECCION_INICIAL.preguntasPosiciones, \'renderPracticasInicial()\')'); }
+
+function renderPracticasInicial() {
+    renderPreguntasInicial('🧠 Actividades prácticas', LECCION_INICIAL.practicas, 'renderMenuInicial()');
+}
+
+function renderPreguntasInicial(titulo, preguntas, siguiente) {
+    const pantalla = document.getElementById('pantallaLeccionInicial');
+    preguntasInicialesActuales = preguntas;
+    siguienteActividadInicial = siguiente;
+    pantalla.innerHTML = `<div class="contenedor-seccion-matematica"><div class="cabecera-seccion"><h2>${titulo}</h2><p>Responde las 10 preguntas y comprueba lo que aprendiste.</p></div><div class="ejercicios-grid">${preguntas.map((item, index) => `<div class="ejercicio-card"><div class="fruta">${item.icono}</div><div class="pregunta">${index + 1}. ${item.pregunta}</div><select class="respuesta-inicial" data-index="${index}"><option value="">Elige una opción</option>${item.opciones.map(opcion => `<option value="${opcion}">${opcion}</option>`).join('')}</select></div>`).join('')}</div><div class="resultado-evaluacion" id="resultadoInicial"></div><div class="acciones-matematicas"><button class="btn-matematica terciario" onclick="comprobarPreguntasInicial()">Comprobar</button><button class="btn-matematica secundario" onclick="renderMenuInicial()">Volver</button></div></div>`;
+}
+
+function comprobarPreguntasInicial() {
+    const respuestas = [...document.querySelectorAll('.respuesta-inicial')];
+    const preguntas = preguntasInicialesActuales;
+    const correctas = respuestas.filter((select, index) => select.value === preguntas[index].respuesta).length;
+    const resultado = document.getElementById('resultadoInicial');
+    if (correctas === preguntas.length) {
+        resultado.className = 'resultado-evaluacion correcto';
+        resultado.textContent = '¡Excelente! Completaste todas las preguntas.';
+        mostrarMedalla('¡Felicitaciones!', '🏅 Terminaste esta actividad de la Lección 1.', 15, () => Function(`return (${siguienteActividadInicial})`)());
+    } else {
+        resultado.className = 'resultado-evaluacion incorrecto';
+        resultado.textContent = `Tienes ${correctas} de ${preguntas.length}. ¡Sigue intentando!`;
+    }
+}
+
+function renderMenuMatematicas() {
+    const pantalla = document.getElementById('pantallaLeccionMatematica');
+    pantalla.innerHTML = `
+        <div class="cabecera-seccion">
+            <h2>🌟 Elige tu actividad</h2>
+            <p>Primero repasa los números y luego practica sumas y restas con frutas divertidas.</p>
+        </div>
+        <div class="tarjetas-matematicas">
+            <div class="tarjeta-matematica">
+                <div class="icono-tarjeta">🔢</div>
+                <h3>Contar del 1 al 100</h3>
+                <p>Repasa cada número con calma y disfruta la secuencia.</p>
+                <button class="btn-matematica" onclick="renderConteo(1, 100, 'Contar del 1 al 100')">Entrar</button>
+            </div>
+            <div class="tarjeta-matematica">
+                <div class="icono-tarjeta">🔢</div>
+                <h3>Contar del 101 al 200</h3>
+                <p>Continúa la aventura con otra parte de los números.</p>
+                <button class="btn-matematica" onclick="renderConteo(101, 200, 'Contar del 101 al 200')">Entrar</button>
+            </div>
+            <div class="tarjeta-matematica">
+                <div class="icono-tarjeta">➕</div>
+                <h3>Sumas con frutas</h3>
+                <p>10 ejemplos para aprender y 6 ejercicios para practicar.</p>
+                <button class="btn-matematica secundario" onclick="renderSumas()">Entrar</button>
+            </div>
+            <div class="tarjeta-matematica">
+                <div class="icono-tarjeta">➖</div>
+                <h3>Restas con frutas</h3>
+                <p>10 ejemplos para repasar y 6 ejercicios para resolver.</p>
+                <button class="btn-matematica terciario" onclick="renderRestas()">Entrar</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderMenuGraficos() {
+    const pantalla = document.getElementById('pantallaLeccionGraficos');
+    pantalla.innerHTML = `
+        <div class="cabecera-seccion">
+            <h2>Aprende jugando</h2>
+            <p>Organiza objetos por categorías, cuenta cantidades pequeñas y compara qué grupo tiene más, menos o igual, introduciendo de forma muy sencilla la idea de representar datos visualmente.</p>
+        </div>
+        <div class="tarjetas-matematicas">
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">📊</div><h3>Organizar y contar</h3><p>Organiza objetos por categorías y cuenta cantidades pequeñas en cada grupo.</p><button class="btn-matematica" onclick="location.href='{% url 'leccion4_organizar' %}'">Empezar</button></div>
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">📈</div><h3>Más, menos o igual</h3><p>Compara qué grupo tiene más, menos o la misma cantidad de elementos.</p><button class="btn-matematica secundario" onclick="location.href='{% url 'leccion4_comparar' %}'">Empezar</button></div>
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">📉</div><h3>Representar datos</h3><p>Introduce de forma muy sencilla la idea de representar datos visualmente.</p><button class="btn-matematica terciario" onclick="location.href='{% url 'leccion4_representar' %}'">Empezar</button></div>
+        </div>
+    `;
+}
+
+function renderMenuLectura() {
+    const pantalla = document.getElementById('pantallaLeccionLectura');
+    pantalla.innerHTML = `
+        <div class="cabecera-seccion">
+            <h2>📖 Elige tu lectura</h2>
+            <p>Lee cuentos cortos, comprueba lo que entendiste y gana una medalla por tu esfuerzo.</p>
+        </div>
+        <div class="tarjetas-matematicas">
+            <div class="tarjeta-matematica">
+                <div class="icono-tarjeta">📚</div>
+                <h3>Cuentos cortos</h3>
+                <p>Lee historias divertidas y fáciles de entender.</p>
+                <button class="btn-matematica" onclick="renderCuentosLectura()">Entrar</button>
+            </div>
+            <div class="tarjeta-matematica">
+                <div class="icono-tarjeta">🧠</div>
+                <h3>Comprensión</h3>
+                <p>Responde preguntas para comprobar lo que entendiste.</p>
+                <button class="btn-matematica secundario" onclick="renderEjerciciosLectura()">Entrar</button>
+            </div>
+            <div class="tarjeta-matematica">
+                <div class="icono-tarjeta">🏅</div>
+                <h3>Reto lector</h3>
+                <p>Demuestra cuánto aprendiste con una lectura final.</p>
+                <button class="btn-matematica terciario" onclick="renderRetoLectura()">Entrar</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderCuentosLectura() {
+    const pantalla = document.getElementById('pantallaLeccionLectura');
+    const cuentos = BLOQUES_LECTURA.map((item) => `
+        <div class="ejemplo-card">
+            <div class="fruta">📖</div>
+            <div class="enunciado">${item.titulo}</div>
+            <div class="resultado">${item.texto}</div>
+        </div>
+    `).join('');
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>📚 Cuentos cortos</h2>
+                <p>Lee con calma cada historia y luego responde preguntas de comprensión.</p>
+            </div>
+            <div class="ejemplos-grid">${cuentos}</div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica" onclick="renderEjerciciosLectura()">Ir a comprensión</button>
+                <button class="btn-matematica secundario" onclick="renderMenuLectura()">Volver</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderRetoLectura() {
+    const pantalla = document.getElementById('pantallaLeccionLectura');
+    const mensaje = 'El niño lee con atención y descubre palabras nuevas. La lectura ayuda a pensar, imaginar y comprender el mundo.';
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>🏆 Reto lector</h2>
+                <p>Lee esta frase, luego responde las preguntas.</p>
+            </div>
+            <div class="ejemplo-card" style="width:100%; max-width:760px; margin:0 auto;">
+                <div class="fruta">📖</div>
+                <div class="resultado" style="font-size:1.1rem; line-height:1.6; text-align:left;">${mensaje}</div>
+            </div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica" onclick="renderEjerciciosLectura()">Responder preguntas</button>
+                <button class="btn-matematica secundario" onclick="renderMenuLectura()">Volver</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderEjerciciosLectura() {
+    const pantalla = document.getElementById('pantallaLeccionLectura');
+    const ejerciciosHtml = EJERCICIOS_LECTURA.map((item, index) => `
+        <div class="ejercicio-card">
+            <div class="pregunta">${index + 1}. ${item.pregunta}</div>
+            <select class="respuesta-lectura" data-index="${index}" style="width:100%; padding:10px 12px; border-radius:12px; border:2px solid #a7c9ff; font-size:1rem; font-family:'Comic Sans MS','Arial',sans-serif;">
+                <option value="">Elige una opción</option>
+                ${item.opciones.map(opcion => `<option value="${opcion}">${opcion}</option>`).join('')}
+            </select>
+        </div>
+    `).join('');
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>🧠 Comprensión lectora</h2>
+                <p>Elige la respuesta correcta según lo que leíste.</p>
+            </div>
+            <div class="ejercicios-grid">${ejerciciosHtml}</div>
+            <div class="resultado-evaluacion" id="resultadoLectura"></div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica" onclick="comprobarLectura()">Comprobar</button>
+                <button class="btn-matematica secundario" onclick="renderMenuLectura()">Volver</button>
+            </div>
+        </div>
+    `;
+}
+
+function comprobarLectura() {
+    const selects = [...document.querySelectorAll('.respuesta-lectura')];
+    let correctas = 0;
+
+    selects.forEach((select, index) => {
+        const valor = String(select.value || '').trim();
+        if (valor === EJERCICIOS_LECTURA[index].respuesta) {
+            correctas += 1;
+        }
+    });
+
+    const resultado = document.getElementById('resultadoLectura');
+    if (correctas === EJERCICIOS_LECTURA.length) {
+        resultado.className = 'resultado-evaluacion correcto';
+        resultado.textContent = '¡Excelente! Comprendiste muy bien todas las historias.';
+        mostrarMedalla('¡Felicitaciones!', '🏅 Has terminado la lección de lectura. ¡Muy bien hecho!', 25, () => renderMenuLectura());
+        return;
+    }
+
+    resultado.className = 'resultado-evaluacion incorrecto';
+    resultado.textContent = `Tienes ${correctas} de ${EJERCICIOS_LECTURA.length} respuestas correctas. ¡Sigue leyendo!`;
+}
+
+function renderConteo(inicio, fin, titulo) {
+    const pantalla = document.getElementById('pantallaLeccionMatematica');
+    const numeros = Array.from({ length: fin - inicio + 1 }, (_, i) => inicio + i);
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>${titulo}</h2>
+                <p>Lee, cuenta y repite cada número con atención.</p>
+            </div>
+            <div class="grid-numeros">
+                ${numeros.map(numero => `<div class="numero-card">${numero}</div>`).join('')}
+            </div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica secundario" onclick="renderMenuMatematicas()">Volver a tarjetas</button>
+                ${inicio === 1 ? `<button class="btn-matematica" onclick="renderConteo(101, 200, 'Contar del 101 al 200')">Siguiente: 101 al 200</button>` : ''}
+            </div>
+        </div>
+    `;
+}
+
+function renderSumas() {
+    const pantalla = document.getElementById('pantallaLeccionMatematica');
+    const ejemplos = EJEMPLOS_SUMA.map((item) => `
+        <div class="ejemplo-card">
+            <div class="fruta">${item.fruta}</div>
+            <div class="enunciado">${item.texto}</div>
+            <div class="resultado">Resultado: ${item.resultado}</div>
+        </div>
+    `).join('');
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>➕ Sumas con frutas</h2>
+                <p>Observa 10 ejemplos y luego resuelve 6 ejercicios.</p>
+            </div>
+            <div class="ejemplos-grid">${ejemplos}</div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica" onclick="renderEjerciciosSuma()">Ir a 6 ejercicios</button>
+                <button class="btn-matematica secundario" onclick="renderMenuMatematicas()">Volver a tarjetas</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderEjerciciosSuma(etapa = 0) {
+    const pantalla = document.getElementById('pantallaLeccionMatematica');
+    const ejercicios = bloquesMatematicos.suma[etapa] || bloquesMatematicos.suma[0];
+    const ejerciciosHtml = ejercicios.map((item, index) => `
+        <div class="ejercicio-card">
+            <div class="pregunta">${item.pregunta}</div>
+            <input type="number" min="0" data-index="${index}" placeholder="Respuesta">
+        </div>
+    `).join('');
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>🧮 Sumas - Parte ${etapa + 1}</h2>
+                <p>Resuelve estas 6 sumas y luego sigue con la siguiente parte.</p>
+            </div>
+            <div class="ejercicios-grid">${ejerciciosHtml}</div>
+            <div class="resultado-evaluacion" id="resultadoSuma"></div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica" onclick="comprobarSuma(${etapa})">Comprobar</button>
+                <button class="btn-matematica secundario" onclick="renderMenuMatematicas()">Volver a tarjetas</button>
+            </div>
+        </div>
+    `;
+}
+
+function comprobarSuma(etapa = 0) {
+    const inputs = [...document.querySelectorAll('input[data-index]')];
+    const ejercicios = bloquesMatematicos.suma[etapa] || bloquesMatematicos.suma[0];
+    let correctas = 0;
+    inputs.forEach((input, index) => {
+        const respuesta = Number(input.value);
+        if (respuesta === ejercicios[index].respuesta) {
+            correctas += 1;
+        }
+    });
+
+    const resultado = document.getElementById('resultadoSuma');
+
+    if (correctas === ejercicios.length) {
+        if (etapa === 0) {
+            resultado.className = 'resultado-evaluacion correcto';
+            resultado.textContent = '¡Muy bien! Has completado la primera parte de las sumas.';
+            mostrarMedalla('¡Felicitaciones!', '🏅 Terminaste la primera serie de sumas. Ahora sigue con la segunda parte.', 25, () => renderEjerciciosSuma(1));
+            return;
+        }
+
+        resultado.className = 'resultado-evaluacion correcto';
+        resultado.textContent = '🏅 ¡Excelente! Completaste todas las sumas.';
+        mostrarMedalla('¡Felicitaciones!', '🏅 Has terminado todas las sumas. ¡Muy bien hecho!', 25, () => renderMenuMatematicas());
+        return;
+    }
+
+    resultado.className = 'resultado-evaluacion incorrecto';
+    resultado.textContent = `Tienes ${correctas} de ${ejercicios.length} correctas. ¡Sigue practicando!`;
+}
+
+function renderRestas() {
+    const pantalla = document.getElementById('pantallaLeccionMatematica');
+    const ejemplos = EJEMPLOS_RESTA.map((item) => `
+        <div class="ejemplo-card">
+            <div class="fruta">${item.fruta}</div>
+            <div class="enunciado">${item.texto}</div>
+            <div class="resultado">Resultado: ${item.resultado}</div>
+        </div>
+    `).join('');
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>➖ Restas con frutas</h2>
+                <p>Observa 10 ejemplos y luego resuelve 6 ejercicios.</p>
+            </div>
+            <div class="ejemplos-grid">${ejemplos}</div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica terciario" onclick="renderEjerciciosResta()">Ir a 6 ejercicios</button>
+                <button class="btn-matematica secundario" onclick="renderMenuMatematicas()">Volver a tarjetas</button>
+            </div>
+        </div>
+    `;
+}
+
+function renderEjerciciosResta(etapa = 0) {
+    const pantalla = document.getElementById('pantallaLeccionMatematica');
+    const ejercicios = bloquesMatematicos.resta[etapa] || bloquesMatematicos.resta[0];
+    const ejerciciosHtml = ejercicios.map((item, index) => `
+        <div class="ejercicio-card">
+            <div class="pregunta">${item.pregunta}</div>
+            <input type="number" min="0" data-index="${index}" placeholder="Respuesta">
+        </div>
+    `).join('');
+
+    pantalla.innerHTML = `
+        <div class="contenedor-seccion-matematica">
+            <div class="cabecera-seccion">
+                <h2>🧮 Restas - Parte ${etapa + 1}</h2>
+                <p>Resuelve estas 6 restas y luego sigue con la siguiente parte.</p>
+            </div>
+            <div class="ejercicios-grid">${ejerciciosHtml}</div>
+            <div class="resultado-evaluacion" id="resultadoResta"></div>
+            <div class="acciones-matematicas">
+                <button class="btn-matematica terciario" onclick="comprobarResta(${etapa})">Comprobar</button>
+                <button class="btn-matematica secundario" onclick="renderMenuMatematicas()">Volver a tarjetas</button>
+            </div>
+        </div>
+    `;
+}
+
+function comprobarResta(etapa = 0) {
+    const inputs = [...document.querySelectorAll('input[data-index]')];
+    const ejercicios = bloquesMatematicos.resta[etapa] || bloquesMatematicos.resta[0];
+    let correctas = 0;
+    inputs.forEach((input, index) => {
+        const respuesta = Number(input.value);
+        if (respuesta === ejercicios[index].respuesta) {
+            correctas += 1;
+        }
+    });
+
+    const resultado = document.getElementById('resultadoResta');
+
+    if (correctas === ejercicios.length) {
+        if (etapa === 0) {
+            resultado.className = 'resultado-evaluacion correcto';
+            resultado.textContent = '¡Muy bien! Has completado la primera parte de las restas.';
+            mostrarMedalla('¡Felicitaciones!', '🏅 Terminaste la primera serie de restas. Ahora sigue con la segunda parte.', 25, () => renderEjerciciosResta(1));
+            return;
+        }
+
+        resultado.className = 'resultado-evaluacion correcto';
+        resultado.textContent = '🏅 ¡Excelente! Completaste todas las restas.';
+        mostrarMedalla('¡Felicitaciones!', '🏅 Has terminado todas las restas. ¡Muy bien hecho!', 25, () => renderMenuMatematicas());
+        return;
+    }
+
+    resultado.className = 'resultado-evaluacion incorrecto';
+    resultado.textContent = `Tienes ${correctas} de ${ejercicios.length} correctas. ¡Sigue practicando!`;
+}
+
+const RECICLAJE = {
+    erres: [
+        { icono: '♻️', titulo: 'Reducir', texto: 'Usar solo lo necesario para generar menos basura.' },
+        { icono: '🔄', titulo: 'Reutilizar', texto: 'Dar un nuevo uso a las cosas antes de botarlas.' },
+        { icono: '🗑️➡️♻️', titulo: 'Reciclar', texto: 'Transformar los materiales usados en cosas nuevas.' }
+    ],
+    materiales: [
+        { icono: '📄', titulo: 'Papel', texto: 'Hojas, cuadernos y periódicos usados.' },
+        { icono: '📚', titulo: 'Libros', texto: 'Están hechos de papel y cartón.' },
+        { icono: '🧴', titulo: 'Botella de plástico', texto: 'Se usa para agua o bebidas.' },
+        { icono: '🥤', titulo: 'Vaso de plástico', texto: 'Otro objeto hecho de plástico.' },
+        { icono: '🥫', titulo: 'Lata', texto: 'Está hecha de metal.' },
+        { icono: '🔧', titulo: 'Objeto de metal', texto: 'Como tapas o piezas metálicas.' },
+        { icono: '👕', titulo: 'Ropa', texto: 'Está hecha de tela o textil.' },
+        { icono: '🧦', titulo: 'Calcetines', texto: 'También son de textil.' }
+    ],
+    contenedores: [
+        { icono: '📘', titulo: 'Contenedor Azul', texto: 'Aquí van el papel, los cuadernos y los libros.' },
+        { icono: '🟡', titulo: 'Contenedor Amarillo', texto: 'Aquí van las botellas y los objetos de plástico.' },
+        { icono: '⚙️', titulo: 'Contenedor Gris', texto: 'Aquí van las latas y los objetos de metal.' },
+        { icono: '🟤', titulo: 'Contenedor Café', texto: 'Aquí van la ropa y los textiles.' }
+    ],
+    habitos: [
+        { icono: '💧', titulo: 'Ahorrar agua', texto: 'Cerrar el grifo mientras nos cepillamos los dientes.' },
+        { icono: '💡', titulo: 'Apagar las luces', texto: 'Apagar la luz al salir de un cuarto vacío.' },
+        { icono: '🚶', titulo: 'Caminar o usar bicicleta', texto: 'Para distancias cortas, en vez de usar carro.' },
+        { icono: '🌱', titulo: 'Cuidar las plantas', texto: 'Regar las plantas y no arrancarlas sin cuidado.' },
+        { icono: '🧺', titulo: 'Reutilizar bolsas', texto: 'Llevar bolsas de tela al hacer las compras.' },
+        { icono: '🚯', titulo: 'No botar basura', texto: 'Tirar la basura siempre en su lugar.' },
+        { icono: '🖨️', titulo: 'Usar el papel por ambos lados', texto: 'Aprovechar mejor cada hoja antes de reciclarla.' },
+        { icono: '🔌', titulo: 'Desconectar aparatos', texto: 'Desenchufar lo que no se está usando.' },
+        { icono: '🚿', titulo: 'Duchas cortas', texto: 'Bañarse rápido para no desperdiciar agua.' },
+        { icono: '🐝', titulo: 'Cuidar a los animales', texto: 'Respetar a los insectos y animalitos del jardín.' }
+    ],
+    preguntas3R: [
+        { icono: '♻️', pregunta: '¿Qué significa "Reducir"?', opciones: ['Usar solo lo necesario', 'Comprar más cosas', 'Botar todo rápido'], respuesta: 'Usar solo lo necesario' },
+        { icono: '🔄', pregunta: '¿Qué significa "Reutilizar"?', opciones: ['Dar un nuevo uso a las cosas', 'Botarlas de inmediato', 'Comprarlas nuevas'], respuesta: 'Dar un nuevo uso a las cosas' },
+        { icono: '🗑️➡️♻️', pregunta: '¿Qué significa "Reciclar"?', opciones: ['Transformar materiales usados en algo nuevo', 'Quemar la basura', 'Enterrar todo'], respuesta: 'Transformar materiales usados en algo nuevo' },
+        { icono: '🧴', pregunta: '¿Qué podemos hacer con una botella de plástico antes de botarla?', opciones: ['Reutilizarla como maceta', 'Romperla', 'Quemarla'], respuesta: 'Reutilizarla como maceta' },
+        { icono: '📚', pregunta: '¿Qué le pasa al papel cuando se recicla?', opciones: ['Se convierte en papel nuevo', 'Desaparece', 'Se vuelve plástico'], respuesta: 'Se convierte en papel nuevo' },
+        { icono: '🛍️', pregunta: '¿Cuál es un ejemplo de reducir?', opciones: ['Llevar tu propia bolsa', 'Comprar 10 bolsas nuevas', 'Botar comida'], respuesta: 'Llevar tu propia bolsa' },
+        { icono: '🧸', pregunta: '¿Qué podemos hacer con un juguete viejo?', opciones: ['Donarlo para reutilizar', 'Botarlo en la calle', 'Quemarlo'], respuesta: 'Donarlo para reutilizar' },
+        { icono: '🥫', pregunta: '¿Qué se puede hacer con una lata vacía?', opciones: ['Reciclarla', 'Dejarla en el parque', 'Enterrarla'], respuesta: 'Reciclarla' },
+        { icono: '🌍', pregunta: '¿Por qué son importantes las 3 Erres?', opciones: ['Para cuidar el planeta', 'Para ensuciar más', 'Para gastar más recursos'], respuesta: 'Para cuidar el planeta' },
+        { icono: '📦', pregunta: '¿Qué podemos hacer con una caja de cartón?', opciones: ['Reutilizarla para guardar cosas', 'Quemarla', 'Tirarla al río'], respuesta: 'Reutilizarla para guardar cosas' }
+    ],
+    preguntasMateriales: [
+        { icono: '📄', pregunta: '¿De qué material está hecha una hoja de papel?', opciones: ['Papel', 'Plástico', 'Metal'], respuesta: 'Papel' },
+        { icono: '🧴', pregunta: '¿De qué material está hecha una botella de agua?', opciones: ['Plástico', 'Papel', 'Textil'], respuesta: 'Plástico' },
+        { icono: '🥫', pregunta: '¿De qué material está hecha una lata?', opciones: ['Metal', 'Plástico', 'Papel'], respuesta: 'Metal' },
+        { icono: '👕', pregunta: '¿De qué material está hecha una camiseta?', opciones: ['Textil', 'Metal', 'Papel'], respuesta: 'Textil' },
+        { icono: '📚', pregunta: '¿De qué material están hechos los libros?', opciones: ['Papel', 'Plástico', 'Metal'], respuesta: 'Papel' },
+        { icono: '🥤', pregunta: '¿De qué material está hecho un vaso desechable?', opciones: ['Plástico', 'Textil', 'Metal'], respuesta: 'Plástico' },
+        { icono: '🔧', pregunta: '¿De qué material está hecha una tapa metálica?', opciones: ['Metal', 'Papel', 'Textil'], respuesta: 'Metal' },
+        { icono: '🧦', pregunta: '¿De qué material están hechos los calcetines?', opciones: ['Textil', 'Metal', 'Plástico'], respuesta: 'Textil' },
+        { icono: '📰', pregunta: '¿De qué material está hecho un periódico?', opciones: ['Papel', 'Plástico', 'Textil'], respuesta: 'Papel' },
+        { icono: '🥡', pregunta: '¿De qué material está hecho un envase de comida para llevar?', opciones: ['Plástico', 'Metal', 'Papel'], respuesta: 'Plástico' }
+    ],
+    preguntasContenedores: [
+        { icono: '📄', pregunta: '¿En qué contenedor va una hoja de papel?', opciones: ['Contenedor Azul', 'Contenedor Amarillo', 'Contenedor Café'], respuesta: 'Contenedor Azul' },
+        { icono: '🧴', pregunta: '¿En qué contenedor va una botella de plástico?', opciones: ['Contenedor Amarillo', 'Contenedor Azul', 'Contenedor Gris'], respuesta: 'Contenedor Amarillo' },
+        { icono: '🥫', pregunta: '¿En qué contenedor va una lata de metal?', opciones: ['Contenedor Gris', 'Contenedor Café', 'Contenedor Azul'], respuesta: 'Contenedor Gris' },
+        { icono: '👕', pregunta: '¿En qué contenedor va la ropa vieja?', opciones: ['Contenedor Café', 'Contenedor Amarillo', 'Contenedor Azul'], respuesta: 'Contenedor Café' },
+        { icono: '📚', pregunta: '¿En qué contenedor van los libros viejos?', opciones: ['Contenedor Azul', 'Contenedor Gris', 'Contenedor Café'], respuesta: 'Contenedor Azul' },
+        { icono: '🥤', pregunta: '¿En qué contenedor va un vaso de plástico?', opciones: ['Contenedor Amarillo', 'Contenedor Azul', 'Contenedor Café'], respuesta: 'Contenedor Amarillo' },
+        { icono: '🔧', pregunta: '¿En qué contenedor va un objeto de metal?', opciones: ['Contenedor Gris', 'Contenedor Amarillo', 'Contenedor Azul'], respuesta: 'Contenedor Gris' },
+        { icono: '🧦', pregunta: '¿En qué contenedor van los calcetines viejos?', opciones: ['Contenedor Café', 'Contenedor Azul', 'Contenedor Gris'], respuesta: 'Contenedor Café' },
+        { icono: '📰', pregunta: '¿En qué contenedor va un periódico?', opciones: ['Contenedor Azul', 'Contenedor Gris', 'Contenedor Amarillo'], respuesta: 'Contenedor Azul' },
+        { icono: '🧃', pregunta: '¿En qué contenedor va un envase de plástico?', opciones: ['Contenedor Amarillo', 'Contenedor Café', 'Contenedor Azul'], respuesta: 'Contenedor Amarillo' }
+    ],
+    preguntasHabitos: [
+        { icono: '💧', pregunta: '¿Qué debemos hacer mientras nos cepillamos los dientes?', opciones: ['Cerrar el grifo', 'Dejar el agua corriendo', 'Llenar una tina'], respuesta: 'Cerrar el grifo' },
+        { icono: '💡', pregunta: '¿Qué hacemos al salir de un cuarto vacío?', opciones: ['Apagar la luz', 'Dejar la luz encendida', 'Prender otra luz'], respuesta: 'Apagar la luz' },
+        { icono: '🚶', pregunta: '¿Qué podemos hacer para distancias cortas?', opciones: ['Caminar o usar bicicleta', 'Usar siempre el carro', 'Pedir un taxi'], respuesta: 'Caminar o usar bicicleta' },
+        { icono: '🧺', pregunta: '¿Qué bolsa es mejor llevar de compras?', opciones: ['Bolsa de tela', 'Bolsa de plástico nueva', 'Ninguna bolsa'], respuesta: 'Bolsa de tela' },
+        { icono: '🚯', pregunta: '¿Dónde debemos tirar la basura?', opciones: ['En su lugar (el bote de basura)', 'En la calle', 'En el jardín'], respuesta: 'En su lugar (el bote de basura)' },
+        { icono: '🖨️', pregunta: '¿Cómo aprovechamos mejor una hoja de papel?', opciones: ['Usando ambos lados', 'Usando solo un lado', 'Rompiéndola'], respuesta: 'Usando ambos lados' },
+        { icono: '🔌', pregunta: '¿Qué hacemos con los aparatos que no usamos?', opciones: ['Desconectarlos', 'Dejarlos conectados', 'Prenderlos más'], respuesta: 'Desconectarlos' },
+        { icono: '🚿', pregunta: '¿Cómo deben ser las duchas para ahorrar agua?', opciones: ['Cortas', 'Muy largas', 'No bañarse'], respuesta: 'Cortas' },
+        { icono: '🌱', pregunta: '¿Qué debemos hacer con las plantas?', opciones: ['Regarlas y cuidarlas', 'Arrancarlas', 'Ignorarlas'], respuesta: 'Regarlas y cuidarlas' },
+        { icono: '🐝', pregunta: '¿Cómo debemos tratar a los animalitos del jardín?', opciones: ['Con respeto y cuidado', 'Espantándolos siempre', 'Haciéndoles daño'], respuesta: 'Con respeto y cuidado' }
+    ]
+};
+
+let preguntasReciclajeActuales = [];
+let siguienteActividadReciclaje = 'renderMenuReciclaje()';
+
+function abrirLeccionReciclaje() {
+    document.getElementById('modalLeccionReciclaje').classList.add('active');
+    renderMenuReciclaje();
+}
+
+function cerrarLeccionReciclaje() {
+    document.getElementById('modalLeccionReciclaje').classList.remove('active');
+    document.getElementById('pantallaLeccionReciclaje').innerHTML = '';
+    document.getElementById('medallaMatematica').classList.remove('visible');
+    clearTimeout(medallaTimer);
+}
+
+function renderMenuReciclaje() {
+    const pantalla = document.getElementById('pantallaLeccionReciclaje');
+    pantalla.innerHTML = `
+        <div class="cabecera-seccion">
+            <h2>🌎 Cuidemos nuestro planeta</h2>
+            <p>Aprende sobre reciclaje, materiales y hábitos que ayudan a cuidar la naturaleza.</p>
+        </div>
+        <div class="tarjetas-matematicas">
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">♻️</div><h3>Las 3 Erres</h3><p>Reducir, Reutilizar y Reciclar de forma sencilla.</p><button class="btn-matematica" onclick="renderErresReciclaje()">Empezar</button></div>
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">🧴</div><h3>Identifica los materiales</h3><p>Papel, plástico, metal y textiles de todos los días.</p><button class="btn-matematica secundario" onclick="renderMaterialesReciclaje()">Empezar</button></div>
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">🗑️</div><h3>Separación de residuos</h3><p>Aprende en qué contenedor va cada material.</p><button class="btn-matematica terciario" onclick="renderContenedoresReciclaje()">Empezar</button></div>
+            <div class="tarjeta-matematica"><div class="icono-tarjeta">🌱</div><h3>Hábitos ecoamigables</h3><p>Acciones diarias para cuidar el agua, la luz y la naturaleza.</p><button class="btn-matematica" onclick="renderHabitosReciclaje()">Empezar</button></div>
+        </div>
+    `;
+}
+
+function renderTarjetasReciclaje(titulo, descripcion, items, siguiente) {
+    const pantalla = document.getElementById('pantallaLeccionReciclaje');
+    pantalla.innerHTML = `<div class="contenedor-seccion-matematica"><div class="cabecera-seccion"><h2>${titulo}</h2><p>${descripcion}</p></div><div class="tarjetas-matematicas">${items.map(item => `<div class="tarjeta-matematica"><div class="icono-tarjeta">${item.icono}</div><h3>${item.titulo}</h3><p>${item.texto}</p></div>`).join('')}</div><div class="acciones-matematicas"><button class="btn-matematica" onclick="${siguiente}">Continuar</button><button class="btn-matematica secundario" onclick="renderMenuReciclaje()">Volver</button></div></div>`;
+}
+
+function renderErresReciclaje() {
+    renderTarjetasReciclaje('♻️ Las 3 Erres básicas', 'Conoce Reducir, Reutilizar y Reciclar. Luego responde 10 preguntas.', RECICLAJE.erres, 'renderPreguntasReciclaje(\'♻️ Prueba de las 3 Erres\', RECICLAJE.preguntas3R, \'renderMenuReciclaje()\')');
+}
+
+function renderMaterialesReciclaje() {
+    renderTarjetasReciclaje('🧴 Identifica los materiales', 'Observa los 8 objetos de todos los días y después responde 10 preguntas.', RECICLAJE.materiales, 'renderPreguntasReciclaje(\'🧠 Prueba de materiales\', RECICLAJE.preguntasMateriales, \'renderMenuReciclaje()\')');
+}
+
+function renderContenedoresReciclaje() {
+    renderTarjetasReciclaje('🗑️ Separación de residuos', 'Observa en qué contenedor va cada material y luego responde 10 preguntas.', RECICLAJE.contenedores, 'renderPreguntasReciclaje(\'🗑️ Prueba de separación\', RECICLAJE.preguntasContenedores, \'renderMenuReciclaje()\')');
+}
+
+function renderHabitosReciclaje() {
+    renderTarjetasReciclaje('🌱 Hábitos ecoamigables', 'Descubre 10 acciones diarias para cuidar la naturaleza y luego responde 10 preguntas.', RECICLAJE.habitos, 'renderPreguntasReciclaje(\'🌿 Prueba de hábitos ecoamigables\', RECICLAJE.preguntasHabitos, \'renderMenuReciclaje()\')');
+}
+
+function renderPreguntasReciclaje(titulo, preguntas, siguiente) {
+    const pantalla = document.getElementById('pantallaLeccionReciclaje');
+    preguntasReciclajeActuales = preguntas;
+    siguienteActividadReciclaje = siguiente;
+    pantalla.innerHTML = `<div class="contenedor-seccion-matematica"><div class="cabecera-seccion"><h2>${titulo}</h2><p>Responde las 10 preguntas y comprueba lo que aprendiste.</p></div><div class="ejercicios-grid">${preguntas.map((item, index) => `<div class="ejercicio-card"><div class="fruta">${item.icono}</div><div class="pregunta">${index + 1}. ${item.pregunta}</div><select class="respuesta-reciclaje" data-index="${index}"><option value="">Elige una opción</option>${item.opciones.map(opcion => `<option value="${opcion}">${opcion}</option>`).join('')}</select></div>`).join('')}</div><div class="resultado-evaluacion" id="resultadoReciclaje"></div><div class="acciones-matematicas"><button class="btn-matematica terciario" onclick="comprobarPreguntasReciclaje()">Comprobar</button><button class="btn-matematica secundario" onclick="renderMenuReciclaje()">Volver</button></div></div>`;
+}
+
+function comprobarPreguntasReciclaje() {
+    const respuestas = [...document.querySelectorAll('.respuesta-reciclaje')];
+    const preguntas = preguntasReciclajeActuales;
+    const correctas = respuestas.filter((select, index) => select.value === preguntas[index].respuesta).length;
+    const resultado = document.getElementById('resultadoReciclaje');
+    if (correctas === preguntas.length) {
+        resultado.className = 'resultado-evaluacion correcto';
+        resultado.textContent = '¡Excelente! Completaste todas las preguntas.';
+        mostrarMedalla('¡Felicitaciones!', '🌎 Terminaste esta actividad de la Lección 2. ¡Gracias por cuidar la naturaleza!', 20, () => Function(`return (${siguienteActividadReciclaje})`)());
+    } else {
+        resultado.className = 'resultado-evaluacion incorrecto';
+        resultado.textContent = `Tienes ${correctas} de ${preguntas.length}. ¡Sigue intentando!`;
+    }
+}
+
+</script>
+
+</body>
+</html>

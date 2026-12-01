@@ -1,0 +1,902 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasitos al Saber - Perfil de {{ perfil.nombre_usuario|default:"Aventurero" }}</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #BDEBF3; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- ENCABEZADO SUPERIOR (AZUL) --- */
+        .header-perfil {
+            background-color: #5DADE2; 
+            padding: 15px 40px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+            color: white;
+            z-index: 5;
+        }
+
+        .avatar-container {
+            width: 90px;
+            height: 90px;
+            background-color: #E84393; 
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            border: 3px solid white;
+            box-shadow: 0px 4px 8px rgba(0,0,0,0.15);
+            margin-right: 20px;
+        }
+
+        .avatar-container img {
+            width: 85%;
+            height: 85%;
+            object-fit: contain;
+        }
+
+        .info-alumno h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.2);
+        }
+
+        .info-alumno p {
+            margin: 5px 0 0 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        /* --- CONTENEDOR PRINCIPAL INTERNO --- */
+        .main-container {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - 120px);
+        }
+
+        /* Menú Lateral Izquierdo */
+        .sidebar {
+            width: 260px;
+            background-color: #2980B9;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 4px 0px 6px rgba(0, 0, 0, 0.1);
+            z-index: 4;
+        }
+
+        .sidebar-btn {
+            background-color: #2980B9;
+            color: white;
+            border: none;
+            padding: 18px 15px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            font-family: inherit;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 2px solid #2471A3;
+            transition: background-color 0.2s ease;
+            text-decoration: none;
+        }
+
+        .sidebar-btn:hover {
+            background-color: #3498DB;
+        }
+
+        .sidebar-btn.active {
+            background-color: #2ECC71;
+            border-bottom: 2px solid #27AE60;
+        }
+
+        .sidebar-btn.btn-logout {
+            background-color: #E74C3C;
+            border-bottom: none;
+            margin-top: auto; 
+        }
+
+        .sidebar-btn.btn-logout:hover {
+            background-color: #C0392B;
+        }
+
+        /* Contenido del Panel Derecho */
+        .content-area {
+            flex: 1;
+            background-color: #EBF5FB;
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        /* --- CONTROL DE SECCIONES DINÁMICAS --- */
+        .section-panel {
+            display: none; 
+        }
+        
+        .section-panel.active-panel {
+            display: block; 
+        }
+
+        h2.section-title {
+            color: #2C3E50;
+            margin-top: 0;
+            font-size: 1.8rem;
+            border-bottom: 3px dashed #3498DB;
+            padding-bottom: 10px;
+        }
+
+        /* Listado de Maestros */
+        .maestros-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .maestro-item {
+            display: flex;
+            align-items: center;
+            background-color: white;
+            padding: 15px 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .maestro-icon {
+            width: 55px;
+            height: 55px;
+            background-color: #BDC3C7;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+
+        .maestro-icon::before {
+            content: '👤';
+            font-size: 2rem;
+        }
+
+        .maestro-info {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2C3E50;
+        }
+
+        .maestros-acciones {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        .btn-agregar-maestro, .btn-guardar-maestro, .btn-eliminar-maestro {
+            border: 0;
+            border-radius: 12px;
+            padding: 11px 16px;
+            font: inherit;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-agregar-maestro, .btn-guardar-maestro { background: #2ECC71; color: #fff; }
+        .btn-eliminar-maestro { background: #FDEDEC; color: #C0392B; }
+
+        .registro-maestro-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #fff;
+            border: 2px solid #AED6F1;
+            border-radius: 16px;
+        }
+
+        .registro-maestro-form[hidden] { display: none; }
+        .maestro-campo { display: flex; flex-direction: column; gap: 6px; }
+        .maestro-campo label { color: #2C3E50; font-weight: bold; }
+        .maestro-campo input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #AEB6BF; border-radius: 9px; font: inherit; }
+        .maestro-campo small { color: #647782; }
+        .maestro-error { color: #C0392B; font-weight: bold; }
+        .maestro-contacto { color: #52616B; line-height: 1.7; overflow-wrap: anywhere; }
+        .maestro-contacto a { color: #2471A3; }
+        .maestro-item-contenido { flex: 1; min-width: 0; }
+        .maestro-item-contenido h3 { margin: 0 0 5px; color: #2C3E50; }
+        .maestro-item-contenido p { margin: 3px 0; }
+        .maestro-item .maestro-icon::before { content: '👩‍🏫'; }
+        .maestro-lista-vacia { padding: 24px; background: #fff; border: 2px dashed #BDC3C7; border-radius: 15px; color: #52616B; text-align: center; }
+
+        /* Tarjeta Lección del Día */
+        .leccion-card {
+            background-color: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+            border: 4px solid #9B59B6;
+            text-align: center;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .btn-start-lesson {
+            background-color: #9B59B6;
+            color: white;
+            border: none;
+            padding: 12px 35px;
+            font-size: 1.3rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #7D3C98;
+            margin-top: 15px;
+        }
+
+        .btn-start-lesson:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* ESTADOS VACÍOS (Empty States) */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            max-width: 600px;
+            margin: 0 auto;
+            border: 3px dashed #BDC3C7;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .empty-state h3 {
+            color: #34495E;
+            margin: 0 0 10px 0;
+            font-size: 1.5rem;
+        }
+
+        .empty-state p {
+            color: #7F8C8D;
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        /* Barras del Centro Parental en Cero */
+        .parental-grid {
+            background-color: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            color: #34495E;
+        }
+
+        .stat-row {
+            margin-bottom: 20px;
+        }
+
+        .stat-label {
+            font-weight: bold;
+            font-size: 1.1rem;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .progress-bar-bg {
+            background-color: #E5E7E9;
+            border-radius: 10px;
+            width: 100%;
+            height: 12px;
+            display: inline-block;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .parental-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        .parental-stat {
+            flex: 1 1 180px;
+            padding: 18px;
+            border-radius: 16px;
+            background: #F4F9FC;
+            border: 2px solid #D6EAF8;
+        }
+
+        .parental-stat strong {
+            display: block;
+            color: #2471A3;
+            font-size: 1.5rem;
+            margin-top: 6px;
+        }
+
+        .history-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .history-item {
+            background: #fff;
+            border-left: 6px solid #85C1E9;
+            border-radius: 12px;
+            padding: 15px 18px;
+            box-shadow: 0 3px 8px rgba(0,0,0,.05);
+        }
+
+        .history-item.complete { border-left-color: #2ECC71; }
+        .history-item h3 { margin: 0 0 5px; color: #2C3E50; }
+        .history-item p { margin: 0; color: #647782; }
+        .profile-link {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 11px 18px;
+            border-radius: 12px;
+            background: #2980B9;
+            color: white;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        /* Ajustes Switches */
+        .ajustes-box {
+            background-color: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            color: #34495E;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px dashed #BDC3C7;
+        }
+
+        .setting-item:last-child { border-bottom: none; }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #CCC;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px; width: 26px;
+            left: 4px; bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: #2ECC71; }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        .preferencias-guardadas {
+            min-height: 1.3em;
+            margin: 14px 0 0;
+            color: #1E8449;
+            font-weight: bold;
+        }
+
+        @media (max-width: 760px) {
+            body { height: auto; min-height: 100vh; overflow: auto; }
+            .header-perfil { padding: 12px 18px; }
+            .avatar-container { width: 68px; height: 68px; margin-right: 14px; }
+            .info-alumno h1 { font-size: 1.4rem; }
+            .info-alumno p { font-size: 1rem; }
+            .main-container { height: auto; min-height: calc(100vh - 92px); flex-direction: column; }
+            .sidebar {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                box-shadow: 0 4px 6px rgba(0,0,0,.1);
+            }
+            .sidebar-btn { padding: 13px 8px; font-size: .95rem; }
+            .sidebar-btn.btn-logout { margin-top: 0; }
+            .content-area { padding: 20px 14px; }
+            h2.section-title { font-size: 1.45rem; }
+            .leccion-card { padding: 22px 16px; }
+            .maestro-item { padding: 12px; }
+            .maestro-info { font-size: 1.05rem; }
+            .registro-maestro-form { grid-template-columns: 1fr; }
+            .maestro-item { align-items: flex-start; }
+        }
+.pasitos-tutorial-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.pasitos-tutorial-modal[hidden],
+.pasitos-tutorial-tab[hidden] {
+  display: none;
+}
+
+.pasitos-tutorial-card {
+  width: min(92vw, 1000px);
+  max-height: 90vh;
+  background: #111827;
+  border-radius: 16px;
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pasitos-tutorial-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.pasitos-tutorial-skip {
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pasitos-tutorial-video {
+  width: 100%;
+  max-height: 75vh;
+  border-radius: 12px;
+  background: #000000;
+  object-fit: contain;
+}
+
+.pasitos-tutorial-tab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 9990;
+  background: #1e293b;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body>
+
+    <div class="header-perfil">
+        <div class="avatar-container">
+            <img src="{% static 'core/Imagenes/' %}{{ perfil.avatar }}.png" alt="Avatar">
+        </div>
+        <div class="info-alumno">
+            <h1>{{ perfil.nombre_usuario|default:"Estudiante" }}</h1>
+            <p>Edad: {{ perfil.edad|default:"-" }} años</p>
+        </div>
+    </div>
+
+    <div class="main-container">
+        
+        <div class="sidebar">
+            <button type="button" class="sidebar-btn" aria-controls="leccion-dia" aria-pressed="false" onclick="openSection(event, 'leccion-dia')">⭐ Lección del día</button>
+            <button type="button" class="sidebar-btn active" aria-controls="maestros" aria-pressed="true" onclick="openSection(event, 'maestros')">👩‍🏫 Maestros</button>
+            <button type="button" class="sidebar-btn" aria-controls="historial" aria-pressed="false" onclick="openSection(event, 'historial')">🗺️ Historial de lecciones</button>
+            <button type="button" class="sidebar-btn" aria-controls="parental" aria-pressed="false" onclick="openSection(event, 'parental')">🔒 Control parental</button>
+            <button type="button" class="sidebar-btn" aria-controls="ajustes" aria-pressed="false" onclick="openSection(event, 'ajustes')">⚙️ Ajustes</button>
+            
+            {% if perfil.edad >= 5 %}
+                <a href="{% url 'dashboard_infantil_alta' %}" class="sidebar-btn" style="background-color: #F39C12;">Volver al Mapa</a>
+            {% else %}
+                <a href="{% url 'dashboard_infantil_baja' %}" class="sidebar-btn" style="background-color: #F39C12;">Volver al Mapa</a>
+            {% endif %}
+
+            <a href="{% url 'cerrar_sesion' %}" class="sidebar-btn btn-logout">Cerrar Sesión</a>
+        </div>
+
+        <div class="content-area">
+
+            <div id="leccion-dia" class="section-panel" role="tabpanel">
+                <h2 class="section-title">⭐ Lección recomendada para hoy</h2>
+                <div class="leccion-card">
+                    <span class="empty-icon">🚀</span>
+                    <h2>{{ leccion_del_dia_titulo }}</h2>
+                    <p>{{ leccion_del_dia_descripcion }}</p>
+                    <a class="btn-start-lesson" href="{{ leccion_del_dia_url }}" style="display:inline-block; text-decoration:none;">¡Empezar Aventura!</a>
+                </div>
+            </div>
+
+            <div id="maestros" class="section-panel active-panel" role="tabpanel">
+                <h2 class="section-title">Registro de maestros</h2>
+                <p>Registra y consulta la información de los maestros de {{ perfil.nombre_usuario }}.</p>
+                <div class="maestros-acciones">
+                    <button type="button" class="btn-agregar-maestro" aria-controls="formularioMaestro" aria-expanded="{% if maestro_form.errors %}true{% else %}false{% endif %}" onclick="alternarFormularioMaestro()">➕ Agregar maestro</button>
+                </div>
+                <form id="formularioMaestro" class="registro-maestro-form" method="post" action="{% url 'perfil_alumno' %}" {% if not maestro_form.errors %}hidden{% endif %}>
+                    {% csrf_token %}
+                    {% for field in maestro_form %}
+                        <div class="maestro-campo">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                            {{ field }}
+                            {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                            {% for error in field.errors %}<span class="maestro-error">{{ error }}</span>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    {% for error in maestro_form.non_field_errors %}<span class="maestro-error">{{ error }}</span>{% endfor %}
+                    <div class="maestros-acciones" style="grid-column: 1 / -1; margin: 0;">
+                        <button type="submit" class="btn-guardar-maestro">Guardar maestro</button>
+                        <span>* Nombre y especialidad son obligatorios. Los datos de contacto son opcionales.</span>
+                    </div>
+                </form>
+                <div class="maestros-list">
+                    {% for maestro in maestros %}
+                        <article class="maestro-item">
+                            <div class="maestro-icon" aria-hidden="true"></div>
+                            <div class="maestro-item-contenido">
+                                <h3>{{ maestro.nombre }}</h3>
+                                <p><strong>Especialidad:</strong> {{ maestro.especialidad }}</p>
+                                {% if maestro.grado %}<p><strong>Grado o nivel:</strong> {{ maestro.grado }}</p>{% endif %}
+                                {% if maestro.institucion %}<p><strong>Centro educativo:</strong> {{ maestro.institucion }}</p>{% endif %}
+                                <div class="maestro-contacto">
+                                    {% if maestro.correo %}<div>✉️ <a href="mailto:{{ maestro.correo }}">{{ maestro.correo }}</a></div>{% endif %}
+                                    {% if maestro.telefono %}<div>📞 <a href="tel:{{ maestro.telefono }}">{{ maestro.telefono }}</a></div>{% endif %}
+                                </div>
+                            </div>
+                            <form method="post" action="{% url 'eliminar_maestro' maestro.id %}" onsubmit="return confirm('¿Eliminar el registro de {{ maestro.nombre|escapejs }}?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-eliminar-maestro">Eliminar</button>
+                            </form>
+                        </article>
+                    {% empty %}
+                        <div class="maestro-lista-vacia">Todavía no hay maestros registrados. Usa “Agregar maestro” para crear el primer registro.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div id="historial" class="section-panel" role="tabpanel">
+                <h2 class="section-title">Historial de Mis Aventuras Escolares</h2>
+                <p>Consulta el avance que se ha guardado en este dispositivo.</p>
+                <div id="listaHistorial" class="history-list" aria-live="polite"></div>
+            </div>
+
+            <div id="parental" class="section-panel" role="tabpanel">
+                <h2 class="section-title">🔒 Centro de Monitoreo Parental</h2>
+                <div class="parental-grid">
+                    <h3>Reporte de progreso de {{ perfil.nombre_usuario|default:"el alumno" }}</h3>
+                    <p style="color: #7F8C8D; margin-bottom: 20px;">Resumen del tiempo de juego registrado hoy y del límite diario configurado:</p>
+                    <div class="parental-summary">
+                        <div class="parental-stat">Tiempo utilizado hoy<strong id="tiempoUtilizado">Cargando…</strong></div>
+                        <div class="parental-stat">Límite diario<strong id="limiteDiario">Cargando…</strong></div>
+                    </div>
+                    <p>El avance de las lecciones se puede consultar en “Historial de lecciones”.</p>
+                    <a class="profile-link" href="{% url 'area_padres' %}">Administrar perfiles y límites familiares</a>
+                </div>
+            </div>
+
+<div id="ajustes" class="section-panel" role="tabpanel">
+    <h2 class="section-title">⚙️ Configuración del Sistema</h2>
+    <div class="ajustes-box">
+        <div class="setting-item">
+            <div>
+                <strong style="font-size: 1.1rem; display:block;">Música de Fondo</strong>
+                <span style="font-size:0.9rem; color:#7F8C8D;">Melodías infantiles de relajación durante las misiones</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="checkMusica" onchange="guardarAjustes()"><span class="slider"></span></label>
+        </div>
+        <div class="setting-item">
+            <div>
+                <strong style="font-size: 1.1rem; display:block;">Efectos de Sonido</strong>
+                <span style="font-size:0.9rem; color:#7F8C8D;">Sonidos interactivos al presionar botones correctos</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="checkEfectos" onchange="guardarAjustes()"><span class="slider"></span></label>
+        </div>
+        <div class="setting-item">
+            <div>
+                <strong style="font-size: 1.1rem; display:block;">Voz del Narrador</strong>
+                <span style="font-size:0.9rem; color:#7F8C8D;">Activa o silencia la voz que narra las actividades y lecciones</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="checkNarrador" onchange="guardarAjustes()"><span class="slider"></span></label>
+        </div>
+        <div class="setting-item">
+            <div>
+                <strong style="font-size: 1.1rem; display:block;">Modo Letra Grande</strong>
+                <span style="font-size:0.9rem; color:#7F8C8D;">Aumenta las fuentes tipográficas para facilitar lectura temprana</span>
+            </div>
+            <label class="switch"><input type="checkbox" id="checkLetra" onchange="guardarAjustes()"><span class="slider"></span></label>
+        </div>
+        <p id="preferenciasGuardadas" class="preferencias-guardadas" aria-live="polite"></p>
+    </div>
+</div>
+
+        </div>
+
+    </div>
+
+        <div id="tutorialPerfilModal" class="pasitos-tutorial-modal" role="dialog" aria-modal="true" hidden>
+  <div class="pasitos-tutorial-card">
+    <div class="pasitos-tutorial-header">
+      <span>Guía del perfil y registro de maestros</span>
+      <button type="button" id="btnSaltarTutorialPerfil" class="pasitos-tutorial-skip">Saltar video</button>
+    </div>
+    <video
+      id="videoTutorialPerfil"
+      class="pasitos-tutorial-video"
+      src="{% static 'core/videos/RegistroDeMaestros.mp4' %}"
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+  </div>
+</div>
+
+<button
+  type="button"
+  id="pestanaTutorialPerfil"
+  class="pasitos-tutorial-tab"
+  aria-label="Ver tutorial de perfil y maestros"
+  hidden
+>
+  🎬 Tutorial perfil
+</button>
+
+<!-- Reproductor de música de fondo global -->
+    <audio id="audioFondo" loop preload="auto">
+        <source src="{% static 'core/audio/musica_fondo.mp3' %}" type="audio/mp3">
+    </audio>
+    
+   <script>
+        function alternarFormularioMaestro() {
+            const formulario = document.getElementById('formularioMaestro');
+            const boton = document.querySelector('.btn-agregar-maestro');
+            formulario.hidden = !formulario.hidden;
+            boton.setAttribute('aria-expanded', String(!formulario.hidden));
+            if (!formulario.hidden) document.getElementById('id_nombre').focus();
+        }
+
+        function openSection(evt, sectionId) {
+            const panels = document.getElementsByClassName("section-panel");
+            for (let i = 0; i < panels.length; i++) {
+                panels[i].classList.remove("active-panel");
+            }
+
+            const sidebarButtons = document.getElementsByClassName("sidebar-btn");
+            for (let i = 0; i < sidebarButtons.length; i++) {
+                sidebarButtons[i].classList.remove("active");
+                sidebarButtons[i].setAttribute("aria-pressed", "false");
+            }
+
+            const panel = document.getElementById(sectionId);
+            if (!panel) return;
+            panel.classList.add("active-panel");
+            evt.currentTarget.classList.add("active");
+            evt.currentTarget.setAttribute("aria-pressed", "true");
+        }
+
+        function guardarAjustes() {
+            const musica = document.getElementById('checkMusica').checked;
+            const efectos = document.getElementById('checkEfectos').checked;
+            const narrador = document.getElementById('checkNarrador').checked;
+            const letra = document.getElementById('checkLetra').checked;
+
+            localStorage.setItem('pasitos_musica', musica);
+            localStorage.setItem('pasitos_efectos', efectos);
+            localStorage.setItem('pasitos_narrador', narrador);
+            localStorage.setItem('pasitos_letra', letra);
+            document.getElementById('preferenciasGuardadas').textContent = '✓ Preferencias guardadas';
+        }
+
+const PERFIL_ID_HISTORIAL = '{{ perfil.id|escapejs }}';
+const ES_PERFIL_MAYOR = '{{ es_perfil_mayor|yesno:"true,false" }}' === 'true';
+        const LECCIONES_MAYORES = [
+            { nombre: 'Transportes y posiciones', clave: null },
+            { nombre: 'Reciclaje y naturaleza', clave: null },
+            { nombre: 'Lectura', clave: null },
+            { nombre: 'Gráficos y conteo', clave: `pasitos_leccion_4_5_7_progress_${PERFIL_ID_HISTORIAL}`, tipo: 'niveles', campos: ['organizar', 'comparar', 'representar'] },
+            { nombre: 'Próxima aventura', clave: null },
+            { nombre: 'Matemáticas', clave: null },
+            { nombre: 'Convivencia y ciudadanía', clave: `pasitos_leccion_7_convivencia_${PERFIL_ID_HISTORIAL}`, tipo: 'niveles', campos: ['barrio', 'respeto', 'ambiente'] },
+            { nombre: 'El mundo de los animales', clave: `pasitos_leccion_8_animales_${PERFIL_ID_HISTORIAL}`, tipo: 'animales' },
+            { nombre: 'Clasificación y organización', clave: `pasitos_leccion_9_orden_${PERFIL_ID_HISTORIAL}`, tipo: 'niveles', campos: ['cajones', 'trenes', 'intrusos'] }
+        ];
+        const LECCIONES_MENORES = [
+            { nombre: 'Colores', clave: null },
+            { nombre: 'Ciencias', clave: null },
+            { nombre: 'Lenguaje', clave: null },
+            { nombre: 'Matemáticas', clave: null },
+            { nombre: 'Lienzo en blanco', clave: null },
+            { nombre: 'Trivias', clave: null },
+            { nombre: 'Sociales', clave: null },
+            { nombre: 'Percepción de sonidos', clave: null },
+            { nombre: 'Organización', clave: null }
+        ];
+        const LECCIONES_HISTORIAL = ES_PERFIL_MAYOR ? LECCIONES_MAYORES : LECCIONES_MENORES;
+
+        function obtenerAvanceLeccion(leccion) {
+            if (!leccion.clave) return null;
+            try {
+                const guardado = JSON.parse(localStorage.getItem(leccion.clave) || '{}');
+                if (leccion.tipo === 'animales') {
+                    return {
+                        realizado: (guardado.enciclopedia ? 1 : 0)
+                            + Math.min(Number(guardado.habitats) || 0, 3)
+                            + Math.min(Number(guardado.trivia) || 0, 3),
+                        total: 7
+                    };
+                }
+                return {
+                    realizado: leccion.campos.reduce((total, campo) => total + Math.min(Number(guardado[campo]) || 0, 3), 0),
+                    total: leccion.campos.length * 3
+                };
+            } catch (error) {
+                return { realizado: 0, total: leccion.tipo === 'animales' ? 7 : leccion.campos.length * 3 };
+            }
+        }
+
+        function cargarHistorial() {
+            const lista = document.getElementById('listaHistorial');
+            LECCIONES_HISTORIAL.forEach((leccion, indice) => {
+                const avance = obtenerAvanceLeccion(leccion);
+                const tarjeta = document.createElement('article');
+                tarjeta.className = 'history-item';
+                if (avance && avance.realizado === avance.total) tarjeta.classList.add('complete');
+
+                const titulo = document.createElement('h3');
+                titulo.textContent = `Lección ${indice + 1}: ${leccion.nombre}`;
+                const detalle = document.createElement('p');
+                detalle.textContent = avance
+                    ? `${avance.realizado === avance.total ? '✓ Completada' : 'En progreso'} · ${avance.realizado} de ${avance.total} actividades`
+                    : 'Actividad disponible desde el mapa. El avance de esta lección aún no se guarda.';
+
+                tarjeta.append(titulo, detalle);
+                lista.appendChild(tarjeta);
+            });
+        }
+
+        function cargarResumenParental() {
+            const fechaLocal = new Date().toLocaleDateString('en-CA');
+            const claveConsumo = `pasitos_consumo_diario_${PERFIL_ID_HISTORIAL}_${fechaLocal}`;
+            const segundos = Math.max(0, Number(localStorage.getItem(claveConsumo)) || 0);
+            const minutos = Math.floor(segundos / 60);
+            const limite = Math.max(0, Number(localStorage.getItem(`pasitos_limite_diario_${PERFIL_ID_HISTORIAL}`)) || 0);
+            document.getElementById('tiempoUtilizado').textContent = `${minutos} min`;
+            document.getElementById('limiteDiario').textContent = limite ? `${limite} min` : 'Sin límite';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const m = document.getElementById('checkMusica');
+            const e = document.getElementById('checkEfectos');
+            const n = document.getElementById('checkNarrador');
+            const l = document.getElementById('checkLetra');
+            cargarHistorial();
+            cargarResumenParental();
+
+            m.checked = localStorage.getItem('pasitos_musica') !== 'false';
+            e.checked = localStorage.getItem('pasitos_efectos') !== 'false';
+            n.checked = localStorage.getItem('pasitos_narrador') !== 'false';
+            l.checked = localStorage.getItem('pasitos_letra') === 'true';
+
+            // Control de reproducción de música de fondo
+            const audioFondo = document.getElementById('audioFondo');
+            if (audioFondo) {
+                audioFondo.volume = 0.3;
+                let musicaActiva = localStorage.getItem('pasitos_musica') !== 'false';
+
+                if (musicaActiva) {
+                    audioFondo.play().catch(() => {
+                        document.addEventListener('click', function iniciarAudioAutoplay() {
+                            if (localStorage.getItem('pasitos_musica') !== 'false') {
+                                audioFondo.play();
+                            }
+                            document.removeEventListener('click', iniciarAudioAutoplay);
+                        }, { once: true });
+                    });
+                }
+
+                m.addEventListener('change', (evt) => {
+                    if (evt.target.checked) audioFondo.play();
+                    else audioFondo.pause();
+                });
+            }
+        });
+(function () {
+  const CLAVE_TUTORIAL_PERFIL = "pasitos_visto_perfil_maestros_3_4";
+  const modal = document.getElementById("tutorialPerfilModal");
+  const video = document.getElementById("videoTutorialPerfil");
+  const btnSaltar = document.getElementById("btnSaltarTutorialPerfil");
+  const pestana = document.getElementById("pestanaTutorialPerfil");
+
+  if (!modal || !video || !btnSaltar || !pestana) return;
+
+  video.muted = true;
+
+  function abrirModalTutorial(reproducir) {
+    pestana.hidden = true;
+    modal.hidden = false;
+    if (reproducir) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
+  }
+
+  function pasarAPestanaEstatica(marcarVisto) {
+    video.pause();
+    modal.hidden = true;
+    pestana.hidden = false;
+    if (marcarVisto) {
+      localStorage.setItem(CLAVE_TUTORIAL_PERFIL, "1");
+    }
+  }
+
+  btnSaltar.addEventListener("click", function () {
+    pasarAPestanaEstatica(true);
+  });
+
+  pestana.addEventListener("click", function () {
+    abrirModalTutorial(true);
+  });
+
+  video.addEventListener("ended", function () {
+    pasarAPestanaEstatica(true);
+  });
+
+  if (localStorage.getItem(CLAVE_TUTORIAL_PERFIL) !== "1") {
+    abrirModalTutorial(true);
+  } else {
+    pasarAPestanaEstatica(false);
+  }
+})();
+
+    </script>
+</body>
+</html>

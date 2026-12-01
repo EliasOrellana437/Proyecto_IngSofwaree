@@ -1,0 +1,670 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasitos al Saber - Lienzo en Blanco</title>
+    <style>
+        body {
+            background: #ffffff;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            margin: 0; padding: 24px; min-height: 100vh; box-sizing: border-box;
+            display: flex; flex-direction: column; align-items: center; gap: 20px;
+            color: #1e293b;
+        }
+        header { text-align: center; }
+        h1 { color: #0077B6; margin: 0; font-size: 2rem; }
+        
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 12px 20px;
+            border: 2px solid #bfdbfe;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+            box-shadow: 0 5px 0 #dbeafe, 0 8px 20px rgba(37, 99, 235, 0.08);
+        }
+        .toolbar-label {
+            color: #334155;
+            font-weight: bold;
+            margin-right: 4px;
+        }
+        .size-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 7px 13px;
+            border: 2px solid #cbd5e1;
+            border-radius: 14px;
+            background: #fff;
+            color: #334155;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+        .size-btn:hover { transform: scale(1.05); }
+        .size-btn.active {
+            background: #dbeafe;
+            color: #075985;
+            border-color: #38bdf8;
+            box-shadow: 0 3px 0 #bae6fd;
+        }
+        .size-indicator {
+            display: inline-block;
+            width: 22px;
+            border-radius: 999px;
+            background: currentColor;
+        }
+        .size-indicator.thin { height: 3px; }
+        .size-indicator.medium { height: 6px; }
+        .size-indicator.thick { height: 10px; }
+        .eraser-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 42px;
+            padding: 7px 13px;
+            border: 2px solid #e9d5ff;
+            border-radius: 14px;
+            background: #fff;
+            color: #7e22ce;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+        .eraser-btn:hover { transform: translateY(-2px); }
+        .eraser-btn.active {
+            background: #f3e8ff;
+            border-color: #c084fc;
+            box-shadow: 0 3px 0 #e9d5ff;
+        }
+
+        .btn-trash {
+            display: inline-flex;
+            width: 100%;
+            min-height: 46px;
+            box-sizing: border-box;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 15px;
+            background: #fff1f2;
+            color: #be123c;
+            border: 2px solid #fecdd3;
+            box-shadow: 0 3px 0 #fda4af;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-save, .btn-gallery, .btn-volver {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 46px;
+            box-sizing: border-box;
+            padding: 10px 18px;
+            border: 0;
+            border-radius: 15px;
+            color: #fff;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            font-size: 1rem;
+            font-weight: bold;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .btn-save { background: #16a34a; box-shadow: 0 4px 0 #15803d; }
+        .btn-gallery { background: #0077B6; box-shadow: 0 4px 0 #075985; }
+        .btn-volver { background: #64748b; box-shadow: 0 4px 0 #475569; }
+        .btn-trash:active, .btn-save:active, .btn-gallery:active, .btn-volver:active { transform: translateY(2px); }
+        button:disabled { opacity: 0.65; cursor: wait; }
+
+        .sticker-menu {
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            width: 100%; box-sizing: border-box;
+            padding: 18px 16px; border: 2px solid #fbcfe8;
+            border-radius: 22px; background: linear-gradient(145deg, #fff7fb, #fdf2f8);
+            box-shadow: 0 5px 0 #fce7f3, 0 9px 20px rgba(190, 24, 93, 0.08);
+        }
+        .sticker-menu h2 { margin: 0; color: #9d174d; font-size: 1.1rem; text-align: center; }
+        .sticker-categories {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+            width: 100%;
+        }
+        .sticker-category {
+            min-height: 42px; border: 2px solid #e2e8f0; border-radius: 14px;
+            background: #fff; padding: 8px 11px; cursor: pointer;
+            font-size: 0.88rem; font-weight: bold; color: #334155;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+        .sticker-category:nth-child(1) { background: #ecfccb; border-color: #bef264; }
+        .sticker-category:nth-child(2) { background: #fce7f3; border-color: #f9a8d4; }
+        .sticker-category:nth-child(3) { background: #dcfce7; border-color: #86efac; }
+        .sticker-category:nth-child(4) { background: #fef3c7; border-color: #fcd34d; }
+        .sticker-category:hover { transform: translateY(-2px); }
+        .sticker-category.active {
+            background: #dbeafe; border-color: #60a5fa; color: #0f172a;
+            box-shadow: 0 3px 0 #93c5fd, 0 0 0 3px rgba(96, 165, 250, 0.18);
+        }
+        .sticker-panels {
+            width: 100%; min-height: 156px; box-sizing: border-box;
+            padding: 12px; border: 2px dashed #f9a8d4; border-radius: 18px;
+            background: rgba(255, 255, 255, 0.75);
+        }
+        .sticker-panel { display: none; }
+        .sticker-panel.active { display: block; }
+        .sticker-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        .sticker-option {
+            width: 52px; height: 52px; border: 2px solid #e2e8f0; border-radius: 16px;
+            background: #fff; font-size: 1.85rem; cursor: pointer;
+            box-shadow: 0 3px 0 rgba(148, 163, 184, 0.25);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .sticker-option:nth-child(4n + 1) { background: #fff1f2; border-color: #fecdd3; }
+        .sticker-option:nth-child(4n + 2) { background: #fef9c3; border-color: #fde68a; }
+        .sticker-option:nth-child(4n + 3) { background: #ecfccb; border-color: #bef264; }
+        .sticker-option:nth-child(4n) { background: #ede9fe; border-color: #c4b5fd; }
+        .sticker-option:hover { transform: scale(1.1) rotate(-3deg); }
+        .sticker-option[aria-pressed="true"] {
+            border-color: #0284c7; box-shadow: 0 0 0 4px #bae6fd, 0 4px 0 #7dd3fc;
+            transform: scale(1.08);
+        }
+        #estado-sticker {
+            min-height: 1.2em; color: #075985; font-weight: bold;
+            text-align: center; font-size: 0.95rem;
+        }
+        .btn-draw-mode {
+            padding: 8px 12px; border: 2px solid #cbd5e1; border-radius: 14px;
+            background: #fff; color: #334155; font-weight: bold; cursor: pointer;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+        }
+
+        .canvas-layout {
+            display: grid;
+            grid-template-columns: 272px minmax(0, 800px) 310px;
+            grid-template-areas: "tools canvas stickers";
+            align-items: start;
+            gap: 18px;
+            width: min(100%, 1450px);
+            margin-top: -5px;
+        }
+        .drawing-tools {
+            grid-area: tools;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+        .sticker-menu { grid-area: stickers; }
+        .canvas-layout canvas {
+            grid-area: canvas;
+            min-width: 0;
+            align-self: start;
+        }
+        .canvas-layout canvas.eraser-mode {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate(-45 16 16)'%3E%3Crect x='8' y='5' width='16' height='22' rx='3' fill='%23f0abfc' stroke='%237e22ce' stroke-width='2'/%3E%3Cpath d='M8 16h16' stroke='%237e22ce' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair;
+        }
+        .color-palette {
+            flex: 1;
+            box-sizing: border-box;
+            padding: 14px;
+            border: 3px solid #c4b5fd;
+            border-radius: 22px;
+            background: linear-gradient(145deg, #fff, #f5f3ff);
+            box-shadow: 0 6px 0 #ddd6fe, 0 10px 24px rgba(109, 40, 217, 0.1);
+        }
+        .color-palette h2 {
+            margin: 0 0 4px;
+            color: #6d28d9;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+        .palette-hint {
+            margin: 0 0 10px;
+            color: #64748b;
+            font-size: 0.78rem;
+            text-align: center;
+        }
+        .palette-colors {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 5px;
+            justify-items: center;
+        }
+        .palette-color {
+            width: 22px;
+            height: 22px;
+            padding: 0;
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .palette-color:hover { transform: scale(1.25); z-index: 1; }
+        .palette-color.active {
+            outline: 3px solid #1e293b;
+            outline-offset: 2px;
+            transform: scale(1.12);
+        }
+        .palette-selected {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 24px;
+            margin-top: 10px;
+            color: #334155;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .palette-preview {
+            width: 17px;
+            height: 17px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 0 1px #94a3b8;
+        }
+
+        canvas {
+            display: block;
+            width: min(800px, 100%);
+            max-width: 100%;
+            height: auto;
+            aspect-ratio: 40 / 21;
+            background: #fdfbf7;
+            border: 4px solid #38bdf8;
+            border-radius: 20px;
+            cursor: url('https://img.icons8.com/ios-filled/32/0077B6/pencil.png') 2 30, auto;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            touch-action: none;
+        }
+
+        .save-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: min(100%, 1450px);
+            padding: 12px;
+            margin-top: -7px;
+            box-sizing: border-box;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            background: #f8fafc;
+        }
+        #estado-guardado { flex-basis: 100%; min-height: 1.4em; color: #166534; font-weight: bold; text-align: center; }
+        @media (max-width: 1150px) {
+            .canvas-layout {
+                grid-template-columns: 205px minmax(0, 1fr);
+                grid-template-areas: "tools canvas" "stickers stickers";
+            }
+            .canvas-layout { width: min(100%, 980px); }
+            .save-row { width: min(100%, 980px); }
+            .palette-colors { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+        }
+        @media (max-width: 600px) {
+            body { padding: 16px; }
+            .toolbar { gap: 8px; padding: 12px; }
+            h1 { font-size: 1.6rem; }
+        }
+        @media (max-width: 720px) {
+            .canvas-layout {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas: "tools" "canvas" "stickers";
+            }
+            .drawing-tools, .sticker-menu { width: min(100%, 520px); justify-self: center; }
+            .palette-colors { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+            .palette-color { width: 22px; height: 22px; }
+            .color-palette { flex: initial; }
+            .canvas-layout, .save-row { margin-top: 0; }
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body>
+
+    <header>
+        <h1>🎨 Mi Lienzo Mágico</h1>
+    </header>
+
+    <div class="toolbar">
+        <span class="toolbar-label">✏️ Grosor del trazo</span>
+        <button class="size-btn" type="button" onclick="cambiarGrosor(4, this)" title="Trazo fino">
+            <span class="size-indicator thin" aria-hidden="true"></span> Fino
+        </button>
+        <button class="size-btn active" type="button" onclick="cambiarGrosor(8, this)" title="Trazo mediano">
+            <span class="size-indicator medium" aria-hidden="true"></span> Mediano
+        </button>
+        <button class="size-btn" type="button" onclick="cambiarGrosor(16, this)" title="Trazo grueso">
+            <span class="size-indicator thick" aria-hidden="true"></span> Grueso
+        </button>
+        <button class="eraser-btn" id="modo-borrador" type="button" aria-pressed="false" title="Borra solo las partes que repases">
+            🧽 Borrador
+        </button>
+    </div>
+
+    <div class="canvas-layout">
+    <section class="sticker-menu" aria-labelledby="sticker-menu-title">
+        <h2 id="sticker-menu-title">✨ Elige un sticker</h2>
+
+        <div class="sticker-categories" role="tablist" aria-label="Categorías de stickers">
+            <button class="sticker-category active" type="button" data-panel="animales" role="tab" aria-selected="true">🐾 Animales</button>
+            <button class="sticker-category" type="button" data-panel="emociones" role="tab" aria-selected="false">😊 Emociones</button>
+            <button class="sticker-category" type="button" data-panel="naturaleza" role="tab" aria-selected="false">🌿 Naturaleza</button>
+            <button class="sticker-category" type="button" data-panel="objetos" role="tab" aria-selected="false">🎁 Objetos</button>
+        </div>
+
+        <div class="sticker-panels">
+            <div class="sticker-panel active" data-panel="animales">
+                <div class="sticker-options" role="group" aria-label="Stickers de animales">
+                    <button class="sticker-option" type="button" data-sticker="🐱" aria-label="Gato" aria-pressed="false">🐱</button>
+                    <button class="sticker-option" type="button" data-sticker="🐶" aria-label="Perro" aria-pressed="false">🐶</button>
+                    <button class="sticker-option" type="button" data-sticker="🐸" aria-label="Rana" aria-pressed="false">🐸</button>
+                    <button class="sticker-option" type="button" data-sticker="🐢" aria-label="Tortuga" aria-pressed="false">🐢</button>
+                    <button class="sticker-option" type="button" data-sticker="🦄" aria-label="Unicornio" aria-pressed="false">🦄</button>
+                    <button class="sticker-option" type="button" data-sticker="🐻" aria-label="Oso" aria-pressed="false">🐻</button>
+                    <button class="sticker-option" type="button" data-sticker="🐼" aria-label="Panda" aria-pressed="false">🐼</button>
+                    <button class="sticker-option" type="button" data-sticker="🦊" aria-label="Zorro" aria-pressed="false">🦊</button>
+                    <button class="sticker-option" type="button" data-sticker="🦉" aria-label="Búho" aria-pressed="false">🦉</button>
+                    <button class="sticker-option" type="button" data-sticker="🐬" aria-label="Delfín" aria-pressed="false">🐬</button>
+                </div>
+            </div>
+
+            <div class="sticker-panel" data-panel="emociones">
+                <div class="sticker-options" role="group" aria-label="Stickers de emociones">
+                    <button class="sticker-option" type="button" data-sticker="😍" aria-label="Carita enamorada" aria-pressed="false">😍</button>
+                    <button class="sticker-option" type="button" data-sticker="😊" aria-label="Carita feliz" aria-pressed="false">😊</button>
+                    <button class="sticker-option" type="button" data-sticker="🥳" aria-label="Carita de fiesta" aria-pressed="false">🥳</button>
+                    <button class="sticker-option" type="button" data-sticker="💖" aria-label="Corazón" aria-pressed="false">💖</button>
+                    <button class="sticker-option" type="button" data-sticker="❤️" aria-label="Corazón rojo" aria-pressed="false">❤️️</button>
+                    <button class="sticker-option" type="button" data-sticker="⭐" aria-label="Estrella" aria-pressed="false">⭐</button>
+                    <button class="sticker-option" type="button" data-sticker="✨" aria-label="Chispas" aria-pressed="false">✨</button>
+                    <button class="sticker-option" type="button" data-sticker="😄" aria-label="Sonrisa" aria-pressed="false">😄</button>
+                    <button class="sticker-option" type="button" data-sticker="😎" aria-label="Carita con gafas" aria-pressed="false">😎</button>
+                    <button class="sticker-option" type="button" data-sticker="😴" aria-label="Carita dormida" aria-pressed="false">😴</button>
+                </div>
+            </div>
+
+            <div class="sticker-panel" data-panel="naturaleza">
+                <div class="sticker-options" role="group" aria-label="Stickers de naturaleza">
+                    <button class="sticker-option" type="button" data-sticker="🌈" aria-label="Arcoíris" aria-pressed="false">🌈</button>
+                    <button class="sticker-option" type="button" data-sticker="🌼" aria-label="Flor" aria-pressed="false">🌼</button>
+                    <button class="sticker-option" type="button" data-sticker="☀️" aria-label="Sol" aria-pressed="false">☀️</button>
+                    <button class="sticker-option" type="button" data-sticker="🌙" aria-label="Luna" aria-pressed="false">🌙</button>
+                    <button class="sticker-option" type="button" data-sticker="🌳" aria-label="Árbol" aria-pressed="false">🌳</button>
+                    <button class="sticker-option" type="button" data-sticker="🌷" aria-label="Tulipán" aria-pressed="false">🌷</button>
+                    <button class="sticker-option" type="button" data-sticker="🍓" aria-label="Fresa" aria-pressed="false">🍓</button>
+                    <button class="sticker-option" type="button" data-sticker="🍦" aria-label="Helado" aria-pressed="false">🍦</button>
+                    <button class="sticker-option" type="button" data-sticker="🌻" aria-label="Girasol" aria-pressed="false">🌻</button>
+                    <button class="sticker-option" type="button" data-sticker="🍉" aria-label="Sandía" aria-pressed="false">🍉</button>
+                </div>
+            </div>
+
+            <div class="sticker-panel" data-panel="objetos">
+                <div class="sticker-options" role="group" aria-label="Stickers de objetos">
+                    <button class="sticker-option" type="button" data-sticker="🚀" aria-label="Cohete" aria-pressed="false">🚀</button>
+                    <button class="sticker-option" type="button" data-sticker="🎈" aria-label="Globo" aria-pressed="false">🎈</button>
+                    <button class="sticker-option" type="button" data-sticker="🎁" aria-label="Regalo" aria-pressed="false">🎁</button>
+                    <button class="sticker-option" type="button" data-sticker="🎵" aria-label="Nota musical" aria-pressed="false">🎵</button>
+                    <button class="sticker-option" type="button" data-sticker="🧸" aria-label="Osito de peluche" aria-pressed="false">🧸</button>
+                    <button class="sticker-option" type="button" data-sticker="🚲" aria-label="Bicicleta" aria-pressed="false">🚲</button>
+                    <button class="sticker-option" type="button" data-sticker="🎒" aria-label="Mochila" aria-pressed="false">🎒</button>
+                    <button class="sticker-option" type="button" data-sticker="🧩" aria-label="Rompecabezas" aria-pressed="false">🧩</button>
+                    <button class="sticker-option" type="button" data-sticker="🪁" aria-label="Cometa" aria-pressed="false">🪁</button>
+                    <button class="sticker-option" type="button" data-sticker="⚽" aria-label="Pelota" aria-pressed="false">⚽</button>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-draw-mode" id="modo-dibujo" type="button">✏️ Volver al lápiz</button>
+        <span id="estado-sticker" aria-live="polite">Selecciona un sticker y tócalo en el lienzo.</span>
+    </section>
+
+    <aside class="drawing-tools" aria-label="Herramientas de dibujo">
+        <aside class="color-palette" aria-labelledby="palette-title">
+            <h2 id="palette-title">🌈 Paleta mágica</h2>
+            <p class="palette-hint">Elige entre 50 colores</p>
+            <div class="palette-colors" id="palette-colors" role="group" aria-label="Paleta de 50 colores"></div>
+            <div class="palette-selected" aria-live="polite">
+                <span class="palette-preview" id="palette-preview" style="background-color: #ef4444;"></span>
+                <span id="palette-color-label">Color: #ef4444</span>
+            </div>
+        </aside>
+        <button class="btn-trash" type="button" onclick="limpiarLienzo()">🗑️ Limpiar el lienzo</button>
+    </aside>
+
+        <canvas id="lienzo" width="800" height="420"></canvas>
+    </div>
+
+    <div class="save-row">
+        <button class="btn-save" id="guardar-dibujo" type="button">💾 Guardar dibujo</button>
+        <a class="btn-gallery" href="{% url 'galeria_arte' %}">🖼️ Galería de arte ({{ total_dibujos }})</a>
+        <a href="{% url ruta_parque %}" class="btn-volver">⬅ Volver al Parque</a>
+        <span id="estado-guardado" aria-live="polite"></span>
+    </div>
+
+    <form id="csrf-form" hidden>{% csrf_token %}</form>
+    <script>
+        const canvas = document.getElementById('lienzo');
+        const ctx = canvas.getContext('2d');
+        let dibujando = false;
+        let colorActual = '#ef4444'; // Rojo por defecto
+        let stickerActual = null;
+        let borradorActivo = false;
+        let totalDibujos = {{ total_dibujos }};
+
+        // Configuración inicial del trazo estilo crayón
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = colorActual;
+
+        function cambiarColor(color, elemento) {
+            colorActual = color;
+            stickerActual = null;
+            activarBorrador(false);
+            ctx.strokeStyle = colorActual;
+            document.querySelectorAll('.sticker-option').forEach(sticker => sticker.setAttribute('aria-pressed', 'false'));
+            document.querySelectorAll('.palette-color').forEach(c => c.classList.remove('active'));
+            if (elemento) elemento.classList.add('active');
+            document.getElementById('palette-preview').style.backgroundColor = colorActual;
+            document.getElementById('palette-color-label').textContent = `Color: ${colorActual}`;
+            document.getElementById('estado-sticker').textContent = 'Modo dibujo seleccionado.';
+        }
+
+        function crearPaletaColores() {
+            const contenedor = document.getElementById('palette-colors');
+            const colores = ['#ef4444'];
+            const nivelesLuminosidad = [34, 42, 50, 58, 66];
+
+            for (let tono = 0; tono < 10; tono += 1) {
+                for (const luminosidad of nivelesLuminosidad) {
+                    if (tono === 0 && luminosidad === 34) continue;
+                    colores.push(`hsl(${Math.round(tono * 360 / 10)} 82% ${luminosidad}%)`);
+                }
+            }
+
+            colores.forEach((color, indice) => {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = 'palette-color';
+                boton.style.backgroundColor = color;
+                boton.setAttribute('aria-label', `Color ${indice + 1} de 50`);
+                boton.title = `Color ${indice + 1} de 50`;
+                if (indice === 0) boton.classList.add('active');
+                boton.addEventListener('click', () => cambiarColor(color, boton));
+                contenedor.appendChild(boton);
+            });
+        }
+
+        crearPaletaColores();
+
+        function activarBorrador(activo) {
+            borradorActivo = activo;
+            ctx.globalCompositeOperation = activo ? 'destination-out' : 'source-over';
+            canvas.classList.toggle('eraser-mode', activo);
+            const boton = document.getElementById('modo-borrador');
+            boton.classList.toggle('active', activo);
+            boton.setAttribute('aria-pressed', String(activo));
+            boton.textContent = activo ? '🧽 Borrador activo' : '🧽 Borrador';
+            if (activo) {
+                stickerActual = null;
+                document.querySelectorAll('.sticker-option').forEach(opcion => opcion.setAttribute('aria-pressed', 'false'));
+            }
+        }
+
+        document.getElementById('modo-borrador').addEventListener('click', () => {
+            activarBorrador(!borradorActivo);
+        });
+
+        // Función nueva para cambiar el grosor del trazo
+        function cambiarGrosor(grosor, elemento) {
+            ctx.lineWidth = grosor;
+            document.querySelectorAll('.size-btn').forEach(btn => btn.classList.remove('active'));
+            elemento.classList.add('active');
+        }
+
+        function seleccionarSticker(sticker, elemento) {
+            activarBorrador(false);
+            stickerActual = sticker;
+            document.querySelectorAll('.sticker-option').forEach(opcion => {
+                opcion.setAttribute('aria-pressed', String(opcion === elemento));
+            });
+            document.getElementById('estado-sticker').textContent = `Sticker ${elemento.getAttribute('aria-label')} seleccionado. Tócalo en el lienzo para estamparlo.`;
+        }
+
+        function cambiarCategoria(nombreCategoria) {
+            const categoriaActiva = document.querySelector('.sticker-category.active');
+            if (categoriaActiva) categoriaActiva.classList.remove('active');
+            const panelActivo = document.querySelector('.sticker-panel.active');
+            if (panelActivo) panelActivo.classList.remove('active');
+
+            const nuevaCategoria = document.querySelector(`.sticker-category[data-panel="${nombreCategoria}"]`);
+            const nuevoPanel = document.querySelector(`.sticker-panel[data-panel="${nombreCategoria}"]`);
+
+            if (nuevaCategoria) {
+                nuevaCategoria.classList.add('active');
+                nuevaCategoria.setAttribute('aria-selected', 'true');
+            }
+            if (nuevoPanel) {
+                nuevoPanel.classList.add('active');
+            }
+
+            document.querySelectorAll('.sticker-category').forEach(boton => {
+                const activo = boton.dataset.panel === nombreCategoria;
+                boton.setAttribute('aria-selected', String(activo));
+            });
+        }
+
+        document.querySelectorAll('.sticker-option').forEach(elemento => {
+            elemento.addEventListener('click', () => seleccionarSticker(elemento.dataset.sticker, elemento));
+        });
+
+        document.querySelectorAll('.sticker-category').forEach(boton => {
+            boton.addEventListener('click', () => cambiarCategoria(boton.dataset.panel));
+        });
+
+        document.getElementById('modo-dibujo').addEventListener('click', () => {
+            activarBorrador(false);
+            stickerActual = null;
+            document.querySelectorAll('.sticker-option').forEach(opcion => opcion.setAttribute('aria-pressed', 'false'));
+            document.getElementById('estado-sticker').textContent = 'Modo dibujo seleccionado.';
+        });
+
+        function estamparSticker(sticker, posicion) {
+            ctx.save();
+            ctx.font = '48px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(sticker, posicion.x, posicion.y);
+            ctx.restore();
+        }
+
+        function limpiarLienzo() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        document.getElementById('guardar-dibujo').addEventListener('click', async (event) => {
+            const boton = event.currentTarget;
+            const estado = document.getElementById('estado-guardado');
+            boton.disabled = true;
+            estado.textContent = 'Guardando dibujo...';
+
+            try {
+                const blob = await new Promise((resolve, reject) => {
+                    canvas.toBlob((resultado) => resultado ? resolve(resultado) : reject(new Error('No se pudo crear la imagen.')), 'image/png');
+                });
+                const datos = new FormData();
+                datos.append('dibujo', blob, 'dibujo.png');
+                datos.append('csrfmiddlewaretoken', document.querySelector('#csrf-form [name=csrfmiddlewaretoken]').value);
+
+                const respuesta = await fetch(window.location.href, { method: 'POST', body: datos });
+                const resultado = await respuesta.json();
+                if (!respuesta.ok) throw new Error(resultado.error || 'No se pudo guardar el dibujo.');
+
+                totalDibujos += 1;
+                document.querySelector('.btn-gallery').textContent = `🖼️ Galería de arte (${totalDibujos})`;
+                estado.textContent = '¡Dibujo guardado!';
+            } catch (error) {
+                estado.textContent = error.message;
+            } finally {
+                boton.disabled = false;
+            }
+        });
+
+        function obtenerPosicion(evento) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (evento.clientX - rect.left) * (canvas.width / rect.width),
+                y: (evento.clientY - rect.top) * (canvas.height / rect.height),
+            };
+        }
+
+        function obtenerPosicionSticker(evento) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: (evento.clientX - rect.left - canvas.clientLeft) * (canvas.width / canvas.clientWidth),
+                y: (evento.clientY - rect.top - canvas.clientTop) * (canvas.height / canvas.clientHeight),
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (evento) => {
+            if (evento.button !== 0) return;
+            if (stickerActual) {
+                estamparSticker(stickerActual, obtenerPosicionSticker(evento));
+                return;
+            }
+            dibujando = true;
+            canvas.setPointerCapture(evento.pointerId);
+            const posicion = obtenerPosicion(evento);
+            ctx.beginPath();
+            ctx.moveTo(posicion.x, posicion.y);
+        });
+
+        canvas.addEventListener('pointermove', (evento) => {
+            if (!dibujando) return;
+            const posicion = obtenerPosicion(evento);
+            ctx.lineTo(posicion.x, posicion.y);
+            ctx.stroke();
+        });
+
+        canvas.addEventListener('pointerup', () => dibujando = false);
+        canvas.addEventListener('pointercancel', () => dibujando = false);
+    </script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ titulo }} | Pasitos al Saber</title>
+    <style>
+        :root {
+            --verde: #8EDB6A;
+            --verde-oscuro: #3EA33A;
+            --azul: #56B6FF;
+            --azul-oscuro: #1D73C8;
+            --amarillo: #FFD75E;
+            --naranja: #FFB347;
+            --rosa: #FF8DB1;
+            --morado: #A78BFA;
+            --cafe: #D9A066;
+            --fondo: #EAFBFF;
+            --texto: #233b5e;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(180deg, #dff7ff 0%, #f7fff0 100%);
+            color: var(--texto);
+        }
+
+        .page { min-height: 100vh; padding: 24px 14px 36px; display: flex; justify-content: center; }
+        .container { width: min(1100px, 100%); background: rgba(255,255,255,.82); border: 4px solid #ffd166; border-radius: 30px; box-shadow: 0 18px 40px rgba(0,0,0,.12); padding: 22px 18px 28px; animation: entrar .45s ease both; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 16px; flex-wrap: wrap; }
+        .titulo { margin: 0; color: var(--azul-oscuro); font-size: clamp(2rem, 6vw, 3rem); font-weight: 900; }
+        .volver-btn, .main-btn, .secondary-btn, .answer-btn { border: 0; border-radius: 14px; padding: 13px 20px; font-size: 1.05rem; font-weight: 800; font-family: inherit; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.14); transition: transform .15s ease, filter .15s ease; }
+        .volver-btn { background: linear-gradient(180deg, #9bd8ff, #6ec3ff); color: #0f3a56; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+        .main-btn { background: linear-gradient(180deg, #ffd95a, #ffbb00); color: #3d2b00; }
+        .secondary-btn { background: linear-gradient(180deg, #9fe3ff, #63c9ff); color: #0d2f47; }
+        .answer-btn { background: linear-gradient(180deg, #d6f7d6, #a8e6a3); color: #174f2a; min-width: 150px; }
+        .volver-btn:hover, .main-btn:hover, .secondary-btn:hover, .answer-btn:hover { filter: brightness(1.04); transform: translateY(-2px); }
+        .volver-btn:active, .main-btn:active, .secondary-btn:active, .answer-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.14); }
+
+        .subtitle { background: linear-gradient(180deg, #fff9de, #fee8a4); border: 3px solid #f7c85a; border-radius: 18px; text-align: center; padding: 12px 16px; margin-bottom: 18px; font-weight: 800; color: #6d4c00; }
+        .progress-header { background: linear-gradient(180deg, #f0fbff, #dcf3ff); border: 3px solid #bfe5ff; border-radius: 22px; padding: 14px 16px 12px; margin-bottom: 18px; }
+        .progress-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; font-weight: 900; color: #174a73; }
+        .stars-row { display: flex; gap: 6px; font-size: 1.3rem; line-height: 1; margin-bottom: 10px; }
+        .star.on { color: #ffb703; text-shadow: 0 0 10px rgba(255,183,3,.35); animation: saltar .35s ease both; }
+        .star.off { color: #c8d7eb; }
+        .progress-bar { width: 100%; height: 22px; background: #e8f3ff; border-radius: 999px; overflow: hidden; border: 2px solid #b8d9ff; }
+        .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, #7ee7a7, #36c2c2, #57b8ff); border-radius: inherit; transition: width .45s ease; }
+        .panel { background: linear-gradient(180deg, #fff, #f1fbff); border: 3px solid #cfe7ff; border-radius: 22px; padding: 18px; animation: subir .35s ease both; }
+        .prompt { text-align: center; font-weight: 800; font-size: 1.2rem; color: #1b416e; margin-bottom: 18px; }
+        .game-area, .comparison-grid, .graph-row { display: grid; gap: 18px; }
+        .game-area { grid-template-columns: 1.2fr 1fr; }
+        .comparison-grid { grid-template-columns: repeat(2, minmax(200px, 1fr)); }
+        .graph-row { grid-template-columns: repeat(3, minmax(120px, 1fr)); margin-top: 18px; }
+        .box, .basket, .group-card, .chart-card { background: #fff; border: 3px solid #dbeeff; border-radius: 20px; padding: 16px; }
+        .box-title, .basket h3, .group-card h3 { margin: 0 0 12px; text-align: center; color: #154f7d; font-size: 1.4rem; }
+        .item-bank { display: grid; grid-template-columns: repeat(3, minmax(80px, 1fr)); gap: 12px; min-height: 170px; }
+        .draggable-item { border: 3px solid #d9ecff; border-radius: 18px; background: linear-gradient(180deg, #fff, #f3fbff); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 90px; cursor: grab; user-select: none; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; box-shadow: 0 6px 14px rgba(0,0,0,.04); }
+        .draggable-item:hover { transform: translateY(-3px) rotate(-1deg); box-shadow: 0 8px 14px rgba(0,0,0,.1); border-color: #7dc5f5; }
+        .draggable-item.dragging { opacity: .5; transform: scale(.96); }
+        .emoji-big { font-size: 2.2rem; }
+        .basket-list { display: grid; gap: 14px; }
+        .basket { min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; transition: border-color .2s ease, background .2s ease, transform .2s ease; }
+        .basket.active { border-color: #46c26d; background: #effff4; transform: scale(1.02); }
+        .basket-slot { min-height: 70px; border: 2px dashed #cfe7ff; border-radius: 12px; background: #f9fcff; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 8px; margin-bottom: 10px; }
+        .basket-slot .mini-item { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 2px solid #dfeeff; font-size: 1.3rem; animation: aparecer .2s ease both; }
+        .basket-count { display: flex; flex-direction: column; gap: 8px; font-weight: 800; color: #184d76; }
+        .basket-count input { border: 2px solid #a9d6ff; border-radius: 10px; padding: 9px 10px; text-align: center; font-size: 1.1rem; font-family: inherit; width: 100%; }
+        .btns { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+        .feedback { margin-top: 18px; padding: 14px 18px; border-radius: 14px; font-weight: 800; display: none; }
+        .feedback.ok { display: block; background: #ddf9e7; color: #1e7d4d; border: 2px solid #7adfa7; animation: respuestaOk .45s ease; }
+        .feedback.bad { display: block; background: #ffe3e3; color: #b3261e; border: 2px solid #f4b3b3; animation: respuestaBad .35s ease; }
+        .celebration { display: none; text-align: center; margin-top: 12px; font-size: 1.8rem; }
+        .celebration.show { display: block; animation: saltar .5s ease; }
+        .fruit-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 72px; }
+        .group-card { text-align: center; cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+        .group-card:hover { transform: translateY(-3px); }
+        .group-card.active { border-color: #4ebd67; background: #effff2; box-shadow: 0 0 0 3px rgba(78,189,103,.12); }
+        .fruit-item { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff7d7; border: 2px solid #ffd75e; transition: transform .15s ease, box-shadow .15s ease; font-size: 1.5rem; }
+        .fruit-item.selected { transform: scale(1.14); box-shadow: 0 0 0 4px rgba(255,201,0,.25); background: #fff0b2; }
+        .fruit-display { background: linear-gradient(180deg, #fffdf4, #fff4d4); border: 3px solid #f7d67a; border-radius: 18px; padding: 14px; text-align: center; display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; font-weight: 800; }
+        .fruit-tag { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #fff; border: 2px solid #f5d272; border-radius: 999px; padding: 8px 12px; }
+        .chart-card { display: flex; flex-direction: column; justify-content: end; min-height: 280px; gap: 12px; }
+        .chart-stack { height: 170px; display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 10px 8px 0; border-bottom: 4px solid #75b8ff; }
+        .bar-block { width: 26px; min-height: 20px; border: 2px solid rgba(20,70,120,.2); border-radius: 7px 7px 0 0; background: #d2ecff; transition: height .15s ease, background .15s ease, transform .15s ease; cursor: pointer; }
+        .bar-block.active { background: linear-gradient(180deg, #ffd95a, #ffb703); transform: translateY(-2px); animation: crecer .2s ease both; }
+        .chart-label { text-align: center; font-weight: 900; color: #174b77; }
+        .meta { text-align: center; font-weight: 800; color: #2b3f59; }
+        .medalla-matematica { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(20,34,63,.45); z-index: 3000; padding: 16px; }
+        .medalla-matematica.visible { display: flex; }
+        .medalla-card { background: linear-gradient(180deg, #fff8dc, #fff0b2); border: 4px solid #f9c74f; border-radius: 24px; padding: 26px 22px; width: min(420px, 100%); text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,.18); animation: medalla .35s ease; }
+        .medalla-imagen { width: 128px; height: 128px; border-radius: 50%; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 4rem; background: radial-gradient(circle, #fffde7 0%, #ffd166 40%, #f9a825 100%); box-shadow: inset 0 0 18px rgba(255,255,255,.7), 0 10px 20px rgba(249,168,37,.3); }
+        .medalla-card h3 { margin: 0 0 8px; color: #7a4f00; font-size: clamp(1.5rem, 5vw, 2rem); }
+        .medalla-card p { margin: 0; color: #5a3d0f; font-size: 1.05rem; font-weight: 700; line-height: 1.5; }
+        #indicadorTiempoUso { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20; padding: 6px 12px; border-radius: 12px; background: rgba(255,255,255,.92); color: #245879; border: 2px solid #b9dced; font-size: .85rem; font-weight: 800; }
+        #bloqueoTiempoUso { position: fixed; inset: 0; z-index: 5000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(20,34,63,.9); }
+        #bloqueoTiempoUso.visible { display: flex; }
+        .bloqueo-tiempo-card { width: min(460px, 100%); padding: 28px 22px; border: 4px solid #ffd166; border-radius: 24px; background: #fff8dc; text-align: center; box-shadow: 0 18px 45px rgba(0,0,0,.3); }
+        .bloqueo-tiempo-card h2 { margin: 0 0 12px; color: #7a4f00; }
+        .bloqueo-tiempo-card p { margin: 0 0 20px; color: #5a3d0f; font-weight: 700; line-height: 1.5; }
+        .bloqueo-tiempo-card a { display: inline-block; padding: 12px 18px; border-radius: 14px; background: #7E57C2; color: #fff; font-weight: 800; text-decoration: none; }
+        @keyframes entrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes subir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes aparecer { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
+        @keyframes saltar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+        @keyframes crecer { from { transform: scaleY(.7); transform-origin: bottom; } to { transform: scaleY(1); transform-origin: bottom; } }
+        @keyframes respuestaOk { 0% { transform: scale(.97); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
+        @keyframes respuestaBad { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        @keyframes medalla { from { opacity: 0; transform: scale(.75) rotate(-3deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+        @media (max-width: 760px) {
+            .page { padding: 12px 8px 24px; }
+            .container { border-width: 3px; border-radius: 22px; padding: 16px 12px 22px; }
+            .topbar { align-items: stretch; }
+            .titulo { width: 100%; text-align: center; }
+            .volver-btn { width: 100%; }
+            .game-area, .comparison-grid, .graph-row { grid-template-columns: 1fr; gap: 12px; }
+            .item-bank { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .draggable-item { min-height: 78px; font-size: .85rem; }
+            .emoji-big { font-size: 1.8rem; }
+            .chart-card { min-height: 240px; }
+            .btns { flex-direction: column; }
+            .main-btn, .secondary-btn, .answer-btn { width: 100%; min-height: 50px; }
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body>
+    <main class="page">
+        <section class="container">
+            <div class="topbar">
+                <h1 class="titulo">{{ titulo }}</h1>
+                <a href="{% url 'dashboard_infantil_alta' %}" class="volver-btn">🏠 Volver al mapa</a>
+            </div>
+            <div class="subtitle">{{ subtitulo }}</div>
+            <div class="progress-header">
+                <div class="progress-meta"><span id="progressLabel">Nivel 1 de 3</span><span id="activityBadge">{{ titulo }}</span></div>
+                <div class="stars-row" id="starsRow" aria-label="Progreso"></div>
+                <div class="progress-bar" aria-label="Barra de progreso"><div class="progress-fill" id="progressFill"></div></div>
+            </div>
+            <div id="lessonContent"></div>
+        </section>
+    </main>
+    <div id="indicadorTiempoUso" aria-live="polite">⏱️ Tiempo restante: Sin límite</div>
+    <div id="bloqueoTiempoUso" aria-modal="true" role="dialog">
+        <div class="bloqueo-tiempo-card"><h2>⏰ Tiempo terminado</h2><p>¡Buen trabajo por hoy! Tu tiempo de juego ha terminado. Pídele a tus padres más tiempo si deseas continuar.</p><a href="{% url 'area_padres' %}">🔒 Ir al panel de padres</a></div>
+    </div>
+
+    <div id="medallaMatematica" class="medalla-matematica" aria-live="polite">
+        <div class="medalla-card"><div class="medalla-imagen">🏅</div><h3 id="tituloMedalla">¡Felicitaciones!</h3><p id="textoMedalla">¡Muy bien hecho!</p></div>
+    </div>
+
+    <script>
+        const actividad = '{{ actividad }}';
+        const TOTAL_LEVELS = 3;
+        const PERFIL_ID = '{{ perfil_id|default:""|escapejs }}';
+        const STORAGE_KEY = `pasitos_leccion_4_5_7_progress_${PERFIL_ID}`;
+        const LIMITE_TIEMPO_KEY = `pasitos_limite_diario_${PERFIL_ID}`;
+        const FECHA_LOCAL = new Date().toLocaleDateString('en-CA');
+        const CONSUMO_TIEMPO_KEY = `pasitos_consumo_diario_${PERFIL_ID}_${FECHA_LOCAL}`;
+        let consumoTiempo = Number(localStorage.getItem(CONSUMO_TIEMPO_KEY) || 0);
+        let limiteTiempo = Number(localStorage.getItem(LIMITE_TIEMPO_KEY) || 0);
+        let ultimaMarcaTiempo = Date.now();
+        let bloqueoTiempoActivo = false;
+        function actualizarTiempoUso(forzar = false) {
+            const ahora = Date.now();
+            if ((forzar || !document.hidden) && !bloqueoTiempoActivo) consumoTiempo += Math.max(0, (ahora - ultimaMarcaTiempo) / 1000);
+            ultimaMarcaTiempo = ahora;
+            localStorage.setItem(CONSUMO_TIEMPO_KEY, String(Math.floor(consumoTiempo)));
+            const indicador = document.getElementById('indicadorTiempoUso');
+            if (!limiteTiempo) { indicador.textContent = '⏱️ Tiempo restante: Sin límite'; return; }
+            const restante = Math.max(0, limiteTiempo * 60 - consumoTiempo);
+            indicador.textContent = `⏱️ Tiempo restante: ${Math.ceil(restante / 60)} min`;
+            if (restante <= 0) { bloqueoTiempoActivo = true; document.getElementById('bloqueoTiempoUso').classList.add('visible'); }
+        }
+        setInterval(actualizarTiempoUso, 1000);
+        window.addEventListener('pagehide', () => actualizarTiempoUso(true));
+        actualizarTiempoUso();
+        const labels = { organizar: 'Organizar y contar', comparar: 'Más, menos o igual', representar: 'Representar datos' };
+        let progress = loadProgress();
+        let medalTimer;
+
+        function loadProgress() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+                return { organizar: Math.min(Number(saved.organizar) || 0, 3), comparar: Math.min(Number(saved.comparar) || 0, 3), representar: Math.min(Number(saved.representar) || 0, 3) };
+            } catch (error) { return { organizar: 0, comparar: 0, representar: 0 }; }
+        }
+        function saveProgress() { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); }
+        function updateProgress() {
+            const completed = progress[actividad];
+            document.getElementById('progressLabel').textContent = completed >= TOTAL_LEVELS ? '¡Completado!' : `Nivel ${completed + 1} de ${TOTAL_LEVELS}`;
+            document.getElementById('activityBadge').textContent = labels[actividad];
+            document.getElementById('starsRow').innerHTML = Array.from({ length: TOTAL_LEVELS }, (_, i) => `<span class="star ${i < completed ? 'on' : 'off'}">★</span>`).join('');
+            document.getElementById('progressFill').style.width = `${completed / TOTAL_LEVELS * 100}%`;
+        }
+        function allComplete() { return Object.values(progress).every(value => value >= TOTAL_LEVELS); }
+        function showMedal(title, text, seconds, callback) {
+            document.getElementById('tituloMedalla').textContent = title;
+            document.getElementById('textoMedalla').textContent = text;
+            document.getElementById('medallaMatematica').classList.add('visible');
+            clearTimeout(medalTimer);
+            medalTimer = setTimeout(() => { document.getElementById('medallaMatematica').classList.remove('visible'); if (callback) callback(); }, seconds * 1000);
+        }
+        function levelComplete(text, renderNext) {
+            progress[actividad] = Math.min(progress[actividad] + 1, TOTAL_LEVELS);
+            saveProgress(); updateProgress();
+            if (allComplete()) return showMedal('¡Felicitaciones!', '🏅 ¡Completaste la Lección 4: Gráficos y Conteo! Medalla de Logro obtenida.', 12, () => { window.location.href = '{% url "dashboard_infantil_alta" %}'; });
+            if (progress[actividad] >= TOTAL_LEVELS) return showMedal('¡Actividad completa!', text, 10, () => { window.location.href = '{% url "dashboard_infantil_alta" %}'; });
+            showMedal('¡Nivel superado!', text, 3, renderNext);
+        }
+
+        const organizeLevels = [
+            { prompt: 'Ronda 1: Frutas y juguetes', groups: [['fruta', 'Frutas', 4], ['juguete', 'Juguetes', 5]], items: [['fruta','🍎','Manzana'],['fruta','🍓','Fresa'],['fruta','🍊','Naranja'],['fruta','🍉','Sandía'],['juguete','🚗','Coche'],['juguete','🧩','Puzzle'],['juguete','🚂','Tren'],['juguete','🎲','Dado'],['juguete','🧸','Osito']] },
+            { prompt: 'Ronda 2: Animales y vehículos', groups: [['animal', 'Animales', 4], ['vehiculo', 'Vehículos', 5]], items: [['animal','🐶','Perro'],['animal','🐱','Gato'],['animal','🐰','Conejo'],['animal','🦊','Zorro'],['vehiculo','🚕','Taxi'],['vehiculo','🚙','Auto'],['vehiculo','🚌','Bus'],['vehiculo','🚲','Bici'],['vehiculo','🚓','Patrulla']] },
+            { prompt: 'Ronda 3: Formas y colores', groups: [['forma', 'Formas', 3], ['color', 'Colores', 4]], items: [['forma','🔺','Triángulo'],['forma','🟩','Cuadrado'],['forma','⬛','Rectángulo'],['color','🟡','Amarillo'],['color','🟢','Verde'],['color','🔴','Rojo'],['color','🔵','Azul']] }
+        ];
+        function renderOrganize() {
+            const level = organizeLevels[progress.organizar];
+            if (!level) return updateProgress();
+            document.getElementById('lessonContent').innerHTML = `<div class="panel"><div class="prompt">${level.prompt}. Toca cada objeto o arrástralo a su canasta.</div><div class="game-area"><div class="box"><h2 class="box-title">Caja de objetos</h2><div class="item-bank" id="itemBank">${level.items.map(item => `<div class="draggable-item" draggable="true" data-type="${item[0]}" data-emoji="${item[1]}" data-name="${item[2]}"><span class="emoji-big">${item[1]}</span><span>${item[2]}</span></div>`).join('')}</div></div><div class="basket-list">${level.groups.map(group => `<div class="basket"><h3>${group[1]}</h3><div class="basket-slot" data-category="${group[0]}"></div><div class="basket-count"><label>¿Cuántos hay?</label><input type="number" min="0" max="10" data-input="${group[0]}" placeholder="0"></div></div>`).join('')}</div></div><div class="btns"><button class="main-btn" id="checkOrganize">Comprobar</button><button class="secondary-btn" id="resetOrganize">Reiniciar</button></div><div class="celebration" id="celebration">⭐ ¡Muy bien! ⭐</div><div class="feedback" id="feedback"></div></div>`;
+            updateProgress();
+            document.querySelectorAll('.draggable-item').forEach(item => {
+                const move = target => { const slot = document.querySelector(`[data-category="${target}"]`); if (!slot) return; const mini = document.createElement('div'); mini.className = 'mini-item'; mini.textContent = item.dataset.emoji; slot.appendChild(mini); item.remove(); };
+                item.addEventListener('click', () => move(item.dataset.type));
+                item.addEventListener('dragstart', event => { item.classList.add('dragging'); event.dataTransfer.setData('text/plain', item.dataset.name); });
+                item.addEventListener('dragend', () => item.classList.remove('dragging'));
+            });
+            document.querySelectorAll('.basket-slot').forEach(slot => { slot.addEventListener('dragover', event => { event.preventDefault(); slot.closest('.basket').classList.add('active'); }); slot.addEventListener('dragleave', () => slot.closest('.basket').classList.remove('active')); slot.addEventListener('drop', event => { event.preventDefault(); const item = [...document.querySelectorAll('.draggable-item')].find(node => node.dataset.name === event.dataTransfer.getData('text/plain')); if (item) { const mini = document.createElement('div'); mini.className = 'mini-item'; mini.textContent = item.dataset.emoji; slot.appendChild(mini); item.remove(); } slot.closest('.basket').classList.remove('active'); }); });
+            document.getElementById('resetOrganize').onclick = renderOrganize;
+            document.getElementById('checkOrganize').onclick = () => { const correct = level.groups.every(group => document.querySelectorAll(`[data-category="${group[0]}"] .mini-item`).length === group[2] && Number(document.querySelector(`[data-input="${group[0]}"]`).value) === group[2]); const feedback = document.getElementById('feedback'); if (!correct) { feedback.className = 'feedback bad'; feedback.textContent = 'Revisa las canastas y cuenta otra vez.'; return; } feedback.className = 'feedback ok'; feedback.textContent = '¡Perfecto!'; document.getElementById('celebration').classList.add('show'); levelComplete('🏅 Completaste Organizar y contar.', renderOrganize); };
+        }
+
+        const compareLevels = [
+            [['🍎','🍎','🍎','🍎','🍎'], ['🍏','🍏','🍏'], 'A', '¿Qué grupo tiene MÁS frutas?'],
+            [['🐶','🐶'], ['🐱','🐱','🐱','🐱','🐱'], 'A', '¿Qué grupo tiene MENOS animales?'],
+            [['🔵','🔵','🔵','🔵'], ['🟡','🟡','🟡','🟡'], 'IGUAL', '¿Qué grupo tiene la misma cantidad?']
+        ];
+        function renderCompare() {
+            const level = compareLevels[progress.comparar]; if (!level) return updateProgress();
+            document.getElementById('lessonContent').innerHTML = `<div class="panel"><div class="prompt">${level[3]}</div><div class="comparison-grid">${level.slice(0,2).map((group, i) => `<div class="group-card"><h3>Grupo ${i ? 'B' : 'A'}</h3><div class="fruit-row">${group.map(item => `<div class="fruit-item">${item}</div>`).join('')}</div></div>`).join('')}</div><div class="btns"><button class="answer-btn" data-answer="A">Grupo A</button><button class="answer-btn" data-answer="B">Grupo B</button><button class="answer-btn" data-answer="IGUAL">Igual</button></div><div class="celebration" id="celebration">✨ ¡Correcto! ✨</div><div class="feedback" id="feedback"></div></div>`;
+            updateProgress(); document.querySelectorAll('.group-card').forEach(card => card.onclick = () => card.classList.toggle('active'));
+            document.querySelectorAll('.answer-btn').forEach(button => button.onclick = () => { const feedback = document.getElementById('feedback'); if (button.dataset.answer !== level[2]) { feedback.className = 'feedback bad'; feedback.textContent = 'Observa y cuenta con calma.'; return; } feedback.className = 'feedback ok'; feedback.textContent = '¡Excelente comparación!'; document.getElementById('celebration').classList.add('show'); levelComplete('🏅 Completaste Más, menos o igual.', renderCompare); });
+        }
+
+        const graphLevels = [
+            [['🍎 Manzanas',3],['🍇 Uvas',5],['🍊 Naranjas',2]], [['🚗 Coches',4],['🧩 Puzzles',2],['🎲 Dados',6]], [['📘 Libros',5],['✏️ Lápices',3],['🧻 Papelitos',7]]
+        ];
+        function renderGraph() {
+            const level = graphLevels[progress.representar]; if (!level) return updateProgress();
+            document.getElementById('lessonContent').innerHTML = `<div class="panel"><div class="prompt">Arma cada barra hasta llegar a la cantidad correcta.</div><div class="fruit-display">${level.map(item => `<span class="fruit-tag">${item[0]}</span>`).join('')}</div><div class="graph-row">${level.map(item => `<div class="chart-card"><div class="chart-stack" data-target="${item[1]}">${Array.from({length:8}, () => '<div class="bar-block"></div>').join('')}</div><div class="chart-label">${item[0]}</div><div class="meta">Meta: ${item[1]}</div></div>`).join('')}</div><div class="btns"><button class="main-btn" id="checkGraph">Comprobar gráfica</button><button class="secondary-btn" id="resetGraph">Reiniciar</button></div><div class="celebration" id="celebration">🎉 ¡Gráfica perfecta! 🎉</div><div class="feedback" id="feedback"></div></div>`;
+            updateProgress(); document.querySelectorAll('.chart-stack').forEach(stack => stack.querySelectorAll('.bar-block').forEach(block => block.onclick = () => { const active = stack.querySelectorAll('.active').length; if (!block.classList.contains('active') && active < Number(stack.dataset.target)) block.classList.add('active'); else block.classList.remove('active'); }));
+            document.getElementById('resetGraph').onclick = renderGraph; document.getElementById('checkGraph').onclick = () => { const correct = [...document.querySelectorAll('.chart-stack')].every(stack => stack.querySelectorAll('.active').length === Number(stack.dataset.target)); const feedback = document.getElementById('feedback'); if (!correct) { feedback.className = 'feedback bad'; feedback.textContent = 'Cada barra debe llegar al número exacto.'; return; } feedback.className = 'feedback ok'; feedback.textContent = '¡Fantástico!'; document.getElementById('celebration').classList.add('show'); levelComplete('🏅 Completaste Representar datos.', renderGraph); };
+        }
+        function renderActivity() { if (actividad === 'organizar') renderOrganize(); if (actividad === 'comparar') renderCompare(); if (actividad === 'representar') renderGraph(); }
+        renderActivity();
+    </script>
+</body>
+</html>

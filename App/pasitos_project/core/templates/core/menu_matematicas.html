@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasitos al Saber - Matemáticas</title>
+    <style>
+        body {
+            background: #ffffff;
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 100vh; margin: 0;
+        }
+        .card {
+            background: #ffffff; padding: 40px; border-radius: 30px;
+            border: 4px solid #e2e8f0; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            text-align: center; max-width: 450px; width: 90%;
+        }
+        h1 { color: #0077B6; margin-bottom: 10px; }
+        p { color: #475569; font-weight: bold; font-size: 1.1rem; }
+        .btn {
+            display: block; width: 100%; padding: 15px; margin: 15px 0;
+            background: linear-gradient(180deg, #ffca3a, #f9a826); color: #332500; border: none; border-radius: 20px;
+            font-size: 1.2rem; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 #d88b00;
+            text-decoration: none; font-family: 'Comic Sans MS', Arial, sans-serif;
+        }
+        .btn-figuras { background: linear-gradient(180deg, #7dd3fc, #38bdf8); box-shadow: 0 5px 0 #0f8ac4; color: #08314a; }
+        .btn-volver { background: #e2e8f0; box-shadow: 0 5px 0 #cbd5e1; color: #334155; }
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body class="menu-matematicas-page">
+    <div class="card">
+        <h1>🔢 Matemáticas</h1>
+        <p>¿Qué aventura quieres jugar hoy?</p>
+        
+        <!-- Al hacer clic en números, regresa al mapa 3-4 indicando que abra la lección 4 local -->
+        <a href="{% url 'dashboard_infantil_baja' %}?abrir=4" class="btn">➕ Aprender los Números</a>
+        <a href="{% url 'figuras_geometricas' %}" class="btn btn-figuras">🔷 Figuras Geométricas (HU1)</a>
+        <a href="{% url 'dashboard_infantil_baja' %}" class="btn btn-volver">🏡 Volver al Parque</a>
+    </div>
+
+    <script>
+        window.onload = () => {
+            if (window.speechSynthesis) {
+                const u = new SpeechSynthesisUtterance("Elige una aventura de matemáticas: Números o Figuras Geométricas.");
+                u.lang = 'es-SV';
+                window.speechSynthesis.speak(u);
+            }
+        };
+    </script>
+</body>
+</html>

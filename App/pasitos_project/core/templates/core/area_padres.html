@@ -1,0 +1,286 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasitos al Saber - Área de Padres</title>
+    <style>
+        body {
+            background-color: #F3E5F5; 
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            margin: 0;
+            padding: 30px;
+        }
+        .panel-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 25px;
+            border: 5px solid #AB47BC; 
+            box-shadow: 0px 10px 0px #7B1FA2;
+            padding: 30px;
+        }
+        .header-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px dashed #E0E0E0;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .header-panel h1 {
+            color: #7B1FA2;
+            margin: 0;
+            font-size: 2.2rem;
+        }
+        
+        /* Botones superiores */
+        .header-buttons {
+            display: flex;
+            gap: 15px;
+        }
+        .btn-header {
+            padding: 12px 24px;
+            border-radius: 15px;
+            font-weight: bold;
+            text-decoration: none;
+            color: white;
+            font-size: 1rem;
+            transition: transform 0.1s;
+        }
+        .btn-mapa {
+            background-color: #4CAF50; /* Verde */
+            box-shadow: 0px 4px 0px #2E7D32;
+        }
+        .btn-nuevo {
+            background-color: #29B6F6; /* Azul */
+            box-shadow: 0px 4px 0px #0288D1;
+        }
+        .btn-header:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        /* Barra de herramientas estilizada (Solo Estadísticas) */
+        .tools-bar {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            margin-bottom: 30px;
+            background-color: #F5F5F5;
+            padding: 15px 25px;
+            border-radius: 15px;
+        }
+        .stats-box {
+            font-size: 1.1rem;
+            color: #455A64;
+            font-weight: bold;
+        }
+
+        /* Lista de Perfiles de Hijos */
+        .perfiles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 25px;
+        }
+        .tarjeta-hijo {
+            background-color: #FAFAFA;
+            border: 3px solid #E0E0E0;
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .tarjeta-hijo:hover {
+            transform: translateY(-5px);
+        }
+        .avatar-hijo-circulo {
+            width: 90px;
+            height: 90px;
+            background-color: #FFE699;
+            border-radius: 50%;
+            margin: 0 auto 15px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 3px solid #AB47BC;
+            overflow: hidden;
+        }
+        .avatar-hijo-circulo img {
+            width: 85%;
+            height: 85%;
+            object-fit: contain;
+        }
+        .tarjeta-hijo h3 {
+            margin: 5px 0;
+            color: #37474F;
+            font-size: 1.5rem;
+        }
+        .tarjeta-hijo p {
+            margin: 0 0 20px 0;
+            color: #78909C;
+            font-weight: bold;
+        }
+
+        /* Botones de Acción */
+        .acciones-container {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+        .btn-accion {
+            padding: 10px 20px;
+            border-radius: 12px;
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.95rem;
+            border: 0;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .btn-editar {
+            background-color: #FFB300;
+            box-shadow: 0px 4px 0px #FF8F00;
+        }
+        .btn-eliminar {
+            background-color: #E53935;
+            box-shadow: 0px 4px 0px #C62828;
+        }
+        .btn-accion:active {
+            transform: translateY(3px);
+            box-shadow: none;
+        }
+        .limite-uso { margin: 18px 0; padding: 12px; background: #F3E5F5; border: 2px solid #CE93D8; border-radius: 14px; text-align: left; }
+        .limite-uso label { display: block; margin-bottom: 7px; color: #6A1B9A; font-weight: bold; font-size: .95rem; }
+        .limite-uso select, .limite-uso input { width: 100%; padding: 9px; border: 2px solid #AB47BC; border-radius: 9px; font: inherit; }
+        .limite-uso input { display: none; margin-top: 7px; }
+        .limite-guardado { display: block; min-height: 18px; margin-top: 6px; color: #2E7D32; font-size: .82rem; font-weight: bold; }
+        .acceso-padres { max-width: 480px; margin-top: 8vh; text-align: center; }
+        .acceso-padres h1 { color: #7B1FA2; }
+        .acceso-padres input { width: 80%; padding: 12px; border: 2px solid #AB47BC; border-radius: 12px; font: inherit; text-align: center; letter-spacing: .3em; }
+        .acceso-padres .form-error { margin: 15px 0; color: #B71C1C; font-weight: bold; }
+        .acceso-padres button { margin-top: 20px; border: 0; cursor: pointer; font-family: inherit; }
+        @media (max-width: 520px) { .acciones-container { flex-direction: column; } .btn-accion { display: block; } }
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body>
+
+    {% if requiere_codigo %}
+    <div class="panel-container acceso-padres">
+        <h1>🔒 Área de Padres</h1>
+        {% if pin_sin_configurar %}
+            <p>Este perfil aún no tiene código. Elige un código de 4 dígitos para configurarlo y acceder.</p>
+        {% else %}
+            <p>Ingresa el código de 4 dígitos creado para este perfil.</p>
+        {% endif %}
+        {% if error_codigo %}
+            <div class="form-error" role="alert">{{ error_codigo }}</div>
+        {% endif %}
+        <form method="post" action="{% url 'area_padres' %}">
+            {% csrf_token %}
+            <label for="codigo_padres">Código de padres</label><br><br>
+            <input id="codigo_padres" name="codigo_padres" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="one-time-code" required>
+            <br>
+            <button type="submit" class="btn-header btn-nuevo">
+                {% if pin_sin_configurar %}Configurar código y entrar{% else %}Entrar{% endif %}
+            </button>
+        </form>
+        <div>
+            <a href="{% url 'crear_perfil' %}" class="btn-header btn-mapa">Volver</a>
+        </div>
+    </div>
+    {% else %}
+    <div class="panel-container">
+        <div class="header-panel">
+            <h1>⚙️ Panel de Control (Padres)</h1>
+            
+            <div class="header-buttons">
+                <a href="{% url ruta_mapa_principal %}" class="btn-header btn-mapa">🗺️ Volver al Mapa</a>
+                <a href="{% url 'crear_perfil' %}" class="btn-header btn-nuevo">➕ Nuevo Aventurero</a>
+            </div>
+        </div>
+
+        <div class="tools-bar">
+            <div class="stats-box">
+                📊 Total de Aventureros Registrados: <span style="color: #7B1FA2;">{{ total_aventureros }}</span>
+            </div>
+        </div>
+        
+        <div class="perfiles-grid">
+            {% for p in perfiles %}
+            <div class="tarjeta-hijo">
+                <div class="avatar-hijo-circulo">
+                    {% if p.avatar == 'avatar1' %}
+                        <img src="{% static 'core/Imagenes/avatar1.png' %}" alt="Avatar">
+                    {% elif p.avatar == 'avatar2' %}
+                        <img src="{% static 'core/Imagenes/avatar2.png' %}" alt="Avatar">
+                    {% elif p.avatar == 'avatar3' %}
+                        <img src="{% static 'core/Imagenes/avatar3.png' %}" alt="Avatar">
+                    {% elif p.avatar == 'avatar4' %}
+                        <img src="{% static 'core/Imagenes/avatar4.png' %}" alt="Avatar">
+                    {% endif %}
+                </div>
+                <h3>{{ p.nombre_usuario }}</h3>
+                <p>Edad: {{ p.edad }} años</p>
+                <div class="limite-uso">
+                    <label for="limite-{{ p.id }}">⏱️ Límite diario de uso</label>
+                    <select id="limite-{{ p.id }}" data-perfil-id="{{ p.id }}" class="selector-limite">
+                        <option value="0">Sin límite</option>
+                        <option value="15">15 min</option>
+                        <option value="30">30 min</option>
+                        <option value="45">45 min</option>
+                        <option value="60">60 min</option>
+                        <option value="custom">Otro límite</option>
+                    </select>
+                    <input type="number" min="1" max="720" placeholder="Minutos personalizados">
+                    <span class="limite-guardado" aria-live="polite"></span>
+                </div>
+                
+                <div class="acciones-container">
+                    <a href="{% url 'editar_perfil' p.id %}" class="btn-accion btn-editar">✏️ Editar</a>
+                    <form method="post" action="{% url 'eliminar_perfil' p.id %}" onsubmit="return confirm('¿Seguro que deseas eliminar permanentemente este perfil aventurero?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-accion btn-eliminar">🗑️ Borrar</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}
+            <div style="grid-column: 1/-1; text-align: center; color: #78909C; padding: 20px;">
+                <p style="font-size: 1.2rem;">No hay perfiles creados todavía. ¡Crea uno usando el botón superior azul!</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</body>
+<script>
+    const LIMITE_PREFIX = 'pasitos_limite_diario_';
+    document.querySelectorAll('.selector-limite').forEach(select => {
+        const perfilId = select.dataset.perfilId;
+        const customInput = select.parentElement.querySelector('input');
+        const status = select.parentElement.querySelector('.limite-guardado');
+        const saved = localStorage.getItem(LIMITE_PREFIX + perfilId);
+        if (saved !== null) {
+            select.value = ['0', '15', '30', '45', '60'].includes(saved) ? saved : 'custom';
+            if (select.value === 'custom') { customInput.style.display = 'block'; customInput.value = saved; }
+            status.textContent = '✓ Límite guardado';
+        }
+        select.addEventListener('change', () => {
+            customInput.style.display = select.value === 'custom' ? 'block' : 'none';
+            if (select.value !== 'custom') { localStorage.setItem(LIMITE_PREFIX + perfilId, select.value); status.textContent = '✓ Límite guardado'; }
+        });
+        customInput.addEventListener('change', () => {
+            const minutes = Math.max(1, Math.min(720, Number(customInput.value) || 1));
+            customInput.value = minutes;
+            localStorage.setItem(LIMITE_PREFIX + perfilId, String(minutes));
+            status.textContent = '✓ Límite guardado';
+        });
+    });
+</script>
+</html>

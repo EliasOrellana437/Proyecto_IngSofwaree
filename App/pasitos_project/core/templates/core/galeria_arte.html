@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Galería de arte - Pasitos al Saber</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #20383b;
+            --muted: #687b78;
+            --green: #176b5b;
+            --green-dark: #105447;
+            --coral: #e7775e;
+            --yellow: #f4c64e;
+            --paper: #fbfaf3;
+            --line: #dce6df;
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            color: var(--ink);
+            font-family: 'Trebuchet MS', 'Comic Sans MS', sans-serif;
+            background-color: var(--paper);
+            background-image: linear-gradient(135deg, rgba(23, 107, 91, 0.035) 25%, transparent 25%), linear-gradient(315deg, rgba(231, 119, 94, 0.035) 25%, transparent 25%);
+            background-size: 28px 28px;
+        }
+        .topbar {
+            min-height: 68px;
+            padding: 12px max(22px, calc((100% - 1120px) / 2));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+        }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #fff0cb;
+            font-size: 21px;
+        }
+        .back-link {
+            color: var(--green-dark);
+            font-weight: 700;
+            text-decoration: none;
+            padding: 9px 13px;
+            border: 1px solid #b9d5ca;
+            border-radius: 8px;
+        }
+        .back-link:hover { background: #eef6ef; }
+        main { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 44px 0 64px; }
+        .heading-row {
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 24px;
+            padding-bottom: 24px;
+            border-bottom: 2px solid var(--line);
+        }
+        .eyebrow { margin: 0 0 8px; color: var(--coral); font-size: 0.85rem; font-weight: 700; }
+        h1 { margin: 0; font-size: 2.35rem; line-height: 1.1; color: var(--green-dark); }
+        .subtitle { margin: 10px 0 0; color: var(--muted); }
+        .count {
+            min-width: 100px;
+            padding: 12px 18px;
+            text-align: center;
+            color: var(--green-dark);
+            background: #e4f1e9;
+            border-radius: 10px;
+        }
+        .count strong { display: block; font-size: 1.5rem; }
+        .count span { font-size: 0.82rem; }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 22px;
+            padding-top: 26px;
+        }
+        .artwork {
+            overflow: hidden;
+            margin: 0;
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            box-shadow: 0 5px 16px rgba(32, 56, 59, 0.06);
+            animation: arrive 350ms ease both;
+        }
+        .artwork:nth-child(3n + 2) { animation-delay: 60ms; }
+        .artwork:nth-child(3n) { animation-delay: 120ms; }
+        .artwork img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            padding: 12px;
+            object-fit: contain;
+            background: #f3f0e4;
+            border-bottom: 1px solid var(--line);
+        }
+        .artwork figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 13px 15px; }
+        .artwork figcaption strong { color: var(--green-dark); }
+        .artwork time { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+        .empty-state { max-width: 520px; margin: 58px auto 0; text-align: center; }
+        .empty-art { width: 78px; height: 78px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 24px; background: #fff0cb; font-size: 38px; }
+        .empty-state h2 { margin: 0; color: var(--green-dark); }
+        .empty-state p { margin: 10px 0 22px; color: var(--muted); }
+        .start-link {
+            display: inline-flex;
+            padding: 12px 18px;
+            align-items: center;
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+            background: var(--green);
+            border-radius: 8px;
+        }
+        .start-link:hover { background: var(--green-dark); }
+        @keyframes arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 760px) {
+            .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+            .heading-row { align-items: center; }
+            .artwork figcaption { flex-direction: column; gap: 4px; }
+        }
+        @media (max-width: 480px) {
+            .topbar { padding: 10px 16px; }
+            .brand { font-size: 0.9rem; }
+            .back-link { font-size: 0.85rem; padding: 8px 10px; }
+            main { width: min(100% - 28px, 1120px); padding-top: 30px; }
+            h1 { font-size: 1.8rem; }
+            .subtitle { max-width: 220px; font-size: 0.9rem; }
+            .count { min-width: 76px; padding: 10px; }
+            .gallery-grid { grid-template-columns: 1fr; }
+            .artwork figcaption { flex-direction: row; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+        }
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body>
+    <nav class="topbar" aria-label="Navegación del taller">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">🎨</span><span>Pasitos al Saber</span></div>
+        <a class="back-link" href="{% url 'lienzo_blanco' %}">← Volver al lienzo</a>
+    </nav>
+
+    <main>
+        <header class="heading-row">
+            <div>
+                <p class="eyebrow">EL TALLER DE {{ perfil.nombre_usuario|upper }}</p>
+                <h1>Galería de arte</h1>
+                <p class="subtitle">Tus dibujos, reunidos en un solo lugar.</p>
+            </div>
+            <div class="count" aria-label="{{ total_dibujos }} dibujos guardados">
+                <strong>{{ total_dibujos }}</strong>
+                <span>{% if total_dibujos == 1 %}obra{% else %}obras{% endif %}</span>
+            </div>
+        </header>
+
+        {% if dibujos %}
+            <section class="gallery-grid" aria-label="Dibujos guardados, del más reciente al más antiguo">
+                {% for dibujo in dibujos %}
+                    <figure class="artwork">
+                        <img src="{{ dibujo.imagen.url }}" alt="Dibujo de {{ perfil.nombre_usuario }}" loading="lazy">
+                        <figcaption>
+                            <strong>Mi obra {{ forloop.revcounter }}</strong>
+                            <time datetime="{{ dibujo.fecha_creacion|date:'c' }}">{{ dibujo.fecha_creacion|date:"d/m/Y · H:i" }}</time>
+                        </figcaption>
+                    </figure>
+                {% endfor %}
+            </section>
+        {% else %}
+            <section class="empty-state">
+                <div class="empty-art" aria-hidden="true">🖍️</div>
+                <h2>Tu galería empieza aquí</h2>
+                <p>Cuando guardes tu primer dibujo, aparecerá en esta colección.</p>
+                <a class="start-link" href="{% url 'lienzo_blanco' %}">Crear mi primer dibujo</a>
+            </section>
+        {% endif %}
+    </main>
+</body>
+</html>

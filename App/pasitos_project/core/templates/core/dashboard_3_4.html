@@ -1,0 +1,2164 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasitos al Saber - Parque de Juegos</title>
+    <style>
+        body {
+            background-color: #72DB53;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            margin: 0; padding: 0;
+            height: 100vh;
+            display: flex; flex-direction: column;
+            overflow: hidden; position: relative;
+        }
+
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 40px; position: absolute;
+            width: 100%; box-sizing: border-box; z-index: 10;
+        }
+        .menu-hamburger { display: flex; flex-direction: column; justify-content: space-between; width: 45px; height: 30px; cursor: pointer; }
+        .menu-hamburger div { width: 100%; height: 6px; background-color: white; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,.15); }
+        .avatar-container { width: 75px; height: 75px; background-color: #FFE699; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 8px rgba(0,0,0,.15); overflow: hidden; cursor: pointer; transition: transform .2s; }
+        .avatar-container:hover { transform: scale(1.1); }
+        .avatar-container img { width: 85%; height: 85%; object-fit: contain; }
+
+        .parque-map { flex: 1; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); gap: 20px; padding: 100px 60px 40px; max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+        .estacion-juego { display: flex; justify-content: center; align-items: center; cursor: pointer; transition: transform .2s; }
+        .estacion-juego.decorativo { cursor: default; }
+        .estacion-juego:hover { transform: scale(1.15); }
+        /* === AQUÍ APLICAMOS EL BORDE BLANCO SOLICITADO EN LA HU4 === */
+        .contenedor-imagen { 
+            width: 160px; 
+            height: 160px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            border: 4px solid #FFFFFF;          /* Borde blanco limpio y destacado */
+            border-radius: 24px;                 /* Bordes redondeados acordes al diseño infantil */
+            background-color: rgba(255, 255, 255, 0.15); /* Fondo sutil opcional para contraste */
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15); /* Sombra para dar profundidad */
+        }
+        .contenedor-imagen img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(2px 4px 4px rgba(0,0,0,.2)); }
+
+        .huellas { position: absolute; font-size: 1.5rem; opacity: .7; user-select: none; }
+        .h1{top:23%;left:32%;transform:rotate(80deg)}.h2{top:38%;left:25%;transform:rotate(-15deg)}.h3{top:38%;left:50%;transform:rotate(-15deg)}.h4{top:23%;left:56%;transform:rotate(80deg)}.h5{top:23%;left:40%;transform:rotate(80deg)}.h6{top:66%;left:25%;transform:rotate(15deg)}.h7{top:23%;left:64%;transform:rotate(80deg)}.h8{top:38%;left:73%;transform:rotate(15deg)}.h9{top:95%;left:25%;transform:rotate(15deg)}.h10{top:52%;left:32%;transform:rotate(80deg)}.h11{top:52%;left:40%;transform:rotate(80deg)}.h12{top:93%;left:73%;transform:rotate(-15deg)}.h13{top:65%;left:73%;transform:rotate(-15deg)}.h14{top:65%;left:50%;transform:rotate(-15deg)}.h15{top:52%;left:56%;transform:rotate(80deg)}.h16{top:52%;left:64%;transform:rotate(80deg)}.h17{top:80%;left:56%;transform:rotate(80deg)}.h18{top:80%;left:64%;transform:rotate(80deg)}.h19{top:82%;left:32%;transform:rotate(80deg)}.h20{top:82%;left:40%;transform:rotate(80deg)}.h21{top:94%;left:50%;transform:rotate(-15deg)}
+
+        /* ============================================================
+           PANTALLA DE ENSEÑANZA
+        ============================================================ */
+        #pantallaEnsenanza {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(160deg, #0077B6, #023E8A);
+            z-index: 5000; display: none;
+            flex-direction: column; align-items: center; justify-content: center;
+            gap: 24px;
+        }
+        .ensenanza-titulo {
+            font-size: 1.4rem; color: #ADE8F4; font-weight: bold;
+            background: rgba(255,255,255,.15); padding: 8px 28px; border-radius: 20px;
+            letter-spacing: 1px;
+        }
+        .ensenanza-contador { display: flex; gap: 14px; }
+        .dot-rep {
+            width: 22px; height: 22px; border-radius: 50%;
+            background: rgba(255,255,255,.25); border: 3px solid rgba(255,255,255,.5);
+            transition: all .3s;
+        }
+        .dot-rep.activo { background: #FFD60A; border-color: #FFD60A; transform: scale(1.3); box-shadow: 0 0 12px #FFD60A; }
+        .dot-rep.hecho { background: #2DC653; border-color: #2DC653; }
+        .ensenanza-visual-grande {
+            font-size: 9rem; line-height: 1;
+            animation: latido .6s ease-in-out;
+            min-height: 140px; display: flex; align-items: center; justify-content: center;
+        }
+        @keyframes latido {
+            0%   { transform: scale(0.5); opacity: 0; }
+            60%  { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        .ensenanza-nombre {
+            font-size: 3.5rem; font-weight: bold; color: #fff;
+            text-shadow: 3px 3px 8px rgba(0,0,0,.4);
+            text-align: center; padding: 0 20px;
+            animation: subirTexto .4s ease-out;
+        }
+        @keyframes subirTexto {
+            0%   { transform: translateY(20px); opacity: 0; }
+            100% { transform: translateY(0);    opacity: 1; }
+        }
+        .ensenanza-sub { font-size: 1.2rem; color: #ADE8F4; animation: pulsar 1s infinite; }
+        @keyframes pulsar { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+
+        /* ============================================================
+           PANTALLA LECCION GENERICA
+        ============================================================ */
+        .pantalla-leccion {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(180deg, #f8fdff, #dff7ff 46%, #dffaf1 100%);
+            z-index: 2000; display: none;
+            flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+            padding: 24px 20px; box-sizing: border-box;
+        }
+        .titulo-materia {
+            background: linear-gradient(180deg, #ffffff, #edfaff);
+            color:#0077B6; padding:12px 48px; border-radius:22px; font-size:2.1rem;
+            box-shadow:0 8px 0 #bfe6ff, 0 14px 24px rgba(0,0,0,.08); font-weight:900;
+            border:3px solid #cfe8ff; letter-spacing:.5px;
+        }
+        .indicador-ronda {
+            font-size:1.05rem; color:#2d4a68; background:rgba(255,255,255,.72);
+            padding:7px 22px; border-radius:999px; font-weight:800; border:2px solid #d9f2ff;
+        }
+        .instruccion-voz {
+            font-size:1.45rem; color:#16314d; text-align:center; background:linear-gradient(180deg,#fff8d6,#ffe9b3);
+            padding:12px 22px; border-radius:18px; min-height:60px; display:flex; align-items:center; justify-content:center; gap:10px;
+            border:3px solid #f7d980; box-shadow:0 8px 18px rgba(247,217,128,.18);
+            max-width: 920px; width: min(92vw, 920px);
+        }
+        .icono-voz { font-size:1.8rem; animation:pulsar 1s infinite; }
+
+        /* ============================================================
+           GRIDS — SIN BARRA DE PROGRESO
+        ============================================================ */
+        .grid-colores { display:grid; grid-template-columns:repeat(8,1fr); gap:10px; max-width:960px; width:100%; }
+        .cuadro-color { width:72px; height:72px; cursor:pointer; transition:transform .15s,box-shadow .15s; border:4px solid transparent; border-radius:10px; }
+        .cuadro-color:hover { transform:scale(1.1); border-color:white; }
+
+        .grid-opciones { display:grid; gap:10px; max-width:960px; width:100%; }
+        .grid-4 { grid-template-columns:repeat(4,1fr); }
+        .grid-5 { grid-template-columns:repeat(5,1fr); }
+
+        .cabecera-seccion {
+            background: linear-gradient(180deg, #fff9d8, #ffe7a8);
+            border: 3px solid #f6c453; border-radius: 18px; padding: 14px 18px; text-align: center;
+        }
+        .cabecera-seccion h2 { margin: 0; color: #7a4f00; font-size: clamp(1.5rem,2vw,2.2rem); }
+        .cabecera-seccion p { margin: 8px 0 0; color: #634211; font-weight: 700; }
+        .tarjetas-matematicas {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-top: 10px;
+        }
+        .tarjeta-matematica {
+            background: linear-gradient(180deg, #ffffff, #f0fbff); border: 3px solid #cfe8ff; border-radius: 22px; padding: 18px 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,.08); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+        }
+        .tarjeta-matematica h3 { margin: 0; font-size: 1.4rem; color: #0f4c81; }
+        .tarjeta-matematica p { margin: 0; color: #2e4057; font-size: 1rem; line-height: 1.5; }
+        .tarjeta-matematica .icono-tarjeta { font-size: 3rem; }
+        .muestra-color {
+            width: 86px; height: 86px; border-radius: 50%;
+            border: 6px solid #fff; box-shadow: 0 6px 14px rgba(0,0,0,.14);
+            flex-shrink: 0;
+        }
+        .muestra-letra {
+            width: 86px; height: 86px; border-radius: 22px;
+            display: flex; align-items: center; justify-content: center;
+            background: linear-gradient(180deg, #ffca3a, #f9a826);
+            border: 5px solid #fff; box-shadow: 0 6px 14px rgba(0,0,0,.14);
+            color: #7a4f00; font-size: 3.2rem; font-weight: 900;
+            flex-shrink: 0;
+        }
+        #leccion1, #leccion2, #leccion3, #leccion4, #leccion6, #leccion7 {
+            justify-content: flex-start; overflow-y: auto; padding-top: 28px; padding-bottom: 34px;
+        }
+        #leccion1 .titulo-materia, #leccion2 .titulo-materia, #leccion3 .titulo-materia, #leccion4 .titulo-materia, #leccion6 .titulo-materia, #leccion7 .titulo-materia { font-size: clamp(1.5rem, 3vw, 2.1rem); text-align: center; }
+        #leccion1 .instruccion-voz, #leccion2 .instruccion-voz, #leccion3 .instruccion-voz, #leccion4 .instruccion-voz, #leccion6 .instruccion-voz, #leccion7 .instruccion-voz { flex-shrink: 0; }
+        #leccion1 #grid1, #leccion2 #grid2, #leccion3 #grid3, #leccion4 #grid4, #leccion6 #grid6, #leccion7 #grid7 {
+            grid-template-columns: repeat(5, minmax(120px, 1fr)); gap: 14px;
+            max-width: 1180px; padding: 4px; box-sizing: border-box;
+        }
+        #leccion1 #grid1 .tarjeta-matematica, #leccion2 #grid2 .tarjeta-matematica, #leccion3 #grid3 .tarjeta-matematica, #leccion4 #grid4 .tarjeta-matematica, #leccion6 #grid6 .tarjeta-matematica, #leccion7 #grid7 .tarjeta-matematica {
+            min-height: 165px; padding: 16px 12px; gap: 9px;
+        }
+        #leccion1 #grid1 .tarjeta-matematica.completada, #leccion2 #grid2 .tarjeta-matematica.completada, #leccion3 #grid3 .tarjeta-matematica.completada, #leccion4 #grid4 .tarjeta-matematica.completada, #leccion6 #grid6 .tarjeta-matematica.completada, #leccion7 #grid7 .tarjeta-matematica.completada {
+            border-color: #36b878; background: linear-gradient(180deg, #f3fff8, #dff8ea);
+            box-shadow: 0 0 0 4px rgba(54,184,120,.16), 0 8px 18px rgba(54,184,120,.18);
+        }
+        #leccion1 #grid1 .tarjeta-matematica h3, #leccion2 #grid2 .tarjeta-matematica h3, #leccion3 #grid3 .tarjeta-matematica h3, #leccion4 #grid4 .tarjeta-matematica h3, #leccion6 #grid6 .tarjeta-matematica h3, #leccion7 #grid7 .tarjeta-matematica h3 {
+            font-size: clamp(1rem, 1.8vw, 1.35rem); overflow-wrap: anywhere;
+        }
+        #leccion1 #grid1 .tarjeta-matematica p, #leccion2 #grid2 .tarjeta-matematica p, #leccion3 #grid3 .tarjeta-matematica p, #leccion4 #grid4 .tarjeta-matematica p, #leccion6 #grid6 .tarjeta-matematica p, #leccion7 #grid7 .tarjeta-matematica p {
+            font-size: clamp(.82rem, 1.4vw, 1rem); overflow-wrap: anywhere;
+        }
+        #leccion1 #grid1 .muestra-color { width: 70px; height: 70px; }
+        #leccion1 #grid1 > div:not(.tarjeta-matematica), #leccion2 #grid2 > div:not(.tarjeta-matematica), #leccion3 #grid3 > div:not(.tarjeta-matematica), #leccion4 #grid4 > div:not(.tarjeta-matematica), #leccion6 #grid6 > div:not(.tarjeta-matematica), #leccion7 #grid7 > div:not(.tarjeta-matematica) { max-width: 100%; }
+        #leccion8, #leccion9 { justify-content:flex-start; overflow-y:auto; padding-top:28px; padding-bottom:34px; }
+        #leccion8 #grid8, #leccion9 #grid9 { grid-template-columns:repeat(5,minmax(120px,1fr)); gap:14px; max-width:1180px; padding:4px; box-sizing:border-box; }
+        #leccion8 #grid8 .tarjeta-matematica, #leccion9 #grid9 .tarjeta-matematica { min-height:165px; padding:16px 12px; gap:9px; }
+        #leccion8 #grid8 .tarjeta-matematica h3, #leccion9 #grid9 .tarjeta-matematica h3 { font-size:clamp(1rem,1.8vw,1.35rem); overflow-wrap:anywhere; }
+        #leccion8 #grid8 .tarjeta-matematica p, #leccion9 #grid9 .tarjeta-matematica p { font-size:clamp(.82rem,1.4vw,1rem); overflow-wrap:anywhere; }
+        .btn-matematica {
+            border: none; border-radius: 14px; background: linear-gradient(180deg, #ffca3a, #f9a826); color: #332500; font-weight: 800;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif; padding: 12px 18px; cursor: pointer; box-shadow: 0 5px 0 #d88b00; transition: transform .15s ease;
+        }
+        .btn-matematica:active { transform: translateY(2px); box-shadow: 0 2px 0 #d88b00; }
+        .btn-matematica.secundario { background: linear-gradient(180deg, #7dd3fc, #38bdf8); box-shadow: 0 5px 0 #0f8ac4; color: #08314a; }
+        .btn-matematica.terciario { background: linear-gradient(180deg, #86efac, #4ade80); box-shadow: 0 5px 0 #2a9f55; color: #0f3d29; }
+        .ejemplos-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 6px;
+        }
+        .ejemplo-card {
+            background: white; border-radius: 18px; border: 3px solid #e5ecff; padding: 14px; box-shadow: 0 6px 14px rgba(0,0,0,.05);
+            display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+        }
+        .ejemplo-card .fruta { font-size: 2.4rem; }
+        .ejemplo-card .enunciado { font-size: 1.1rem; font-weight: 800; color: #1d3557; }
+        .ejemplo-card .resultado { font-size: 1.4rem; font-weight: 800; color: #0b7a56; }
+        .ejercicios-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 8px;
+        }
+        .ejercicio-card {
+            background: #fff; border: 3px solid #dfeaf4; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .ejercicio-card .pregunta {
+            font-size: 1.1rem; font-weight: 800; color: #1a2a4d; min-height: 54px;
+        }
+        .ejercicio-card input {
+            border: 2px solid #a7c9ff; border-radius: 12px; padding: 10px 12px; font-size: 1.1rem; text-align: center; width: 100%; box-sizing: border-box;
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+        }
+        .resultado-evaluacion {
+            margin-top: 12px; padding: 14px 18px; border-radius: 14px; font-size: 1.1rem; font-weight: 800; display: none;
+        }
+        .resultado-evaluacion.correcto { display: block; background: #dff7e8; color: #1e7e54; border: 2px solid #7ad8a9; }
+        .resultado-evaluacion.incorrecto { display: block; background: #ffe3e3; color: #b42318; border: 2px solid #f5b4b4; }
+        .acciones-matematicas {
+            display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 8px;
+        }
+
+        .tarjeta-opcion {
+            background: linear-gradient(180deg, #ffffff, #f5fbff);
+            border:3px solid #dfeaf4;
+            border-radius:22px; padding:14px 12px;
+            cursor:pointer; transition:transform .15s, box-shadow .15s;
+            display:flex; flex-direction:column; align-items:center; justify-content:center;
+            gap:8px; font-size:.9rem; font-weight:bold; color:#333;
+            box-shadow:0 8px 18px rgba(0,0,0,.08); min-height:150px; text-align:center;
+            box-sizing: border-box;
+        }
+        .tarjeta-opcion .emoji-grande { font-size:2.6rem; line-height:1; }
+        .tarjeta-opcion .label-item { font-size:.82rem; color:#2f3a4a; font-weight:800; }
+        .tarjeta-opcion:hover { transform:translateY(-4px) scale(1.02); box-shadow:0 10px 20px rgba(0,0,0,.12); border-color:#80c8ff; }
+        .tarjeta-opcion.acierto { border-color:#2DC653; box-shadow:0 0 18px #2DC653; background:#E8FFF0; pointer-events:none; transform:scale(1.05); }
+        .tarjeta-opcion.fallo { animation:sacudir .4s; border-color:#FF0000; box-shadow:0 0 12px #FF0000; background:#FFF0F0; }
+        .tema-trivia { align-self:stretch; text-align:center; padding:7px 12px; border-radius:999px; background:#e8f7ff; color:#0f4c81; font-size:1rem; font-weight:900; }
+        .pregunta-trivia { grid-column:1 / -1; min-height:150px; }
+        .pregunta-trivia h3 { font-size:clamp(1.15rem,2.4vw,1.65rem); line-height:1.25; }
+        #leccion6 .tarjeta-matematica { min-height: 145px; }
+        .rompecabezas-juego { display:grid; grid-template-columns:minmax(260px,1fr) minmax(220px, .8fr); gap:20px; width:min(900px, 94vw); align-items:start; }
+        .rompecabezas-tablero, .rompecabezas-piezas { background:rgba(255,255,255,.82); border:3px solid #cfe8ff; border-radius:22px; padding:18px; box-shadow:0 8px 20px rgba(0,0,0,.08); }
+        .rompecabezas-tablero h3, .rompecabezas-piezas h3 { margin:0 0 12px; text-align:center; color:#0f4c81; font-size:1.3rem; }
+        .rompecabezas-cuadro { min-height:220px; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px; border:4px dashed #f6c453; border-radius:16px; background:#fffdf0; }
+        .rompecabezas-espacio { min-height:58px; display:flex; align-items:center; justify-content:center; border:2px dashed #b9cfe2; border-radius:12px; color:#88a1b5; font-size:1.8rem; }
+        .rompecabezas-espacio.lleno { border-style:solid; border-color:#36b878; background:#effcf4; color:#123; }
+        .rompecabezas-lista { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+        .pieza-rompecabezas { border:3px solid #dfeaf4; border-radius:16px; background:#fff; padding:12px 8px; min-height:70px; cursor:pointer; font-size:2rem; box-shadow:0 5px 10px rgba(0,0,0,.07); }
+        .pieza-rompecabezas:hover { border-color:#80c8ff; transform:translateY(-2px); }
+        .pieza-rompecabezas.usada { opacity:.35; pointer-events:none; }
+        .pieza-rompecabezas { cursor:grab; touch-action:none; }
+        .pieza-rompecabezas:active { cursor:grabbing; }
+        .rompecabezas-espacio { transition:background .15s, border-color .15s, transform .15s; }
+        .rompecabezas-espacio.arrastre-sobre { border-color:#f6b928; background:#fff8d8; transform:scale(1.03); }
+        @media (max-width: 680px) { .rompecabezas-juego { grid-template-columns:1fr; } .rompecabezas-cuadro { min-height:160px; } }
+        .cuadro-color.acierto { transform:scale(1.2); border-color:#2DC653; box-shadow:0 0 18px #2DC653; pointer-events:none; }
+        .cuadro-color.fallo { animation:sacudir .4s; border-color:#FF0000; box-shadow:0 0 12px #FF0000; }
+        @keyframes sacudir { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)} }
+
+        /* ============================================================
+           MEDALLA
+        ============================================================ */
+        #pantallaMedalla { position:fixed; top:0; left:0; width:100%; height:100%; background:radial-gradient(circle at 50% 35%,#ffffff 0,#e8fbff 34%,#bde8f0 100%); z-index:3000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:clamp(8px,2vh,18px); padding:24px 16px; box-sizing:border-box; overflow-y:auto; }
+        .ganaste-texto { color:#023E8A; font-size:clamp(1.8rem,5vw,3.2rem); line-height:1.05; font-weight:900; margin:0; text-transform:uppercase; text-align:center; text-shadow:3px 3px 0 #ADE8F4; max-width:95vw; overflow-wrap:anywhere; }
+        .contenedor-medalla-final { position:relative; display:flex; flex-direction:column; align-items:center; margin:0; padding:clamp(8px,2vw,14px); }
+        .sol-rayos { position:absolute; width:min(340px,90vw); height:min(340px,90vw); top:50%; left:50%; transform:translate(-50%,-50%); z-index:1; animation:brillar-medalla 1.8s ease-in-out infinite; }
+        .circulo-dentado { width:min(278px,72vw); height:min(278px,72vw); min-width:220px; min-height:220px; background:radial-gradient(circle at 35% 28%,#fff59b 0,#FFD60A 48%,#f6ad00 100%); border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; z-index:2; box-shadow:0 10px 0 #e49b00, 0 16px 30px rgba(0,0,0,.18), inset 0 0 0 6px rgba(255,255,255,.55); text-align:center; padding:clamp(18px,4vw,24px); box-sizing:border-box; }
+        .nombre-nino { color:#023E8A; font-size:clamp(1.05rem,4vw,1.7rem); line-height:1.08; margin:0 0 5px; max-width:84%; max-height:2.2em; overflow:hidden; overflow-wrap:anywhere; }
+        .materia-nino { color:#C62828; font-size:clamp(.9rem,3vw,1.3rem); line-height:1.08; margin:3px 0 5px; font-weight:900; max-width:84%; max-height:2.2em; overflow:hidden; overflow-wrap:anywhere; }
+        .puntos-label { color:#3f3f3f; font-size:clamp(.68rem,2.4vw,.9rem); line-height:1.08; margin:2px 0 3px; max-width:86%; }
+        .puntos-nino { color:#176b4b; font-size:clamp(.82rem,2.8vw,1.05rem); line-height:1.15; font-weight:900; margin:0; max-width:84%; max-height:3.45em; overflow:hidden; overflow-wrap:anywhere; }
+        .felicidades-nino { color:#023E8A; font-size:clamp(.85rem,3vw,1.2rem); line-height:1.08; margin-top:7px; font-weight:900; }
+        @keyframes brillar-medalla { 0%,100% { opacity:.72; transform:translate(-50%,-50%) scale(1); } 50% { opacity:1; transform:translate(-50%,-50%) scale(1.04); } }
+        .cintas-wrapper { position:relative; width:min(260px,72vw); height:clamp(70px,14vw,100px); margin-top:-12px; z-index:1; display:flex; justify-content:center; }
+        .cinta { width:clamp(42px,14vw,55px); height:100%; background:#D00000; position:absolute; clip-path:polygon(0% 0%,100% 0%,100% 85%,50% 100%,0% 85%); }
+        .cinta-izq { left:30px; transform:rotate(-15deg); transform-origin:top center; }
+        .cinta-der { right:30px; transform:rotate(15deg); transform-origin:top center; }
+        .btn-regresar { margin-top:10px; padding:12px clamp(22px,6vw,42px); background:#FFB703; border:none; border-radius:30px; font-size:clamp(1rem,3vw,1.3rem); line-height:1.15; color:#fff; cursor:pointer; box-shadow:0 5px 0 #FB8500; font-family:'Comic Sans MS','Arial',sans-serif; font-weight:bold; transition:transform .1s; max-width:92vw; overflow-wrap:anywhere; }
+        .btn-regresar:active { transform:translateY(3px); box-shadow:0 2px 0 #FB8500; }
+
+        /* ============================================================
+           RULETA
+        ============================================================ */
+        #pantallaRuleta { position:fixed; top:0; left:0; width:100%; height:100%; background:linear-gradient(135deg,#1a1a2e,#16213e); z-index:2000; display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; }
+        .ruleta-titulo { font-size:2.5rem; font-weight:bold; color:#FFD60A; text-align:center; text-shadow:0 0 20px rgba(255,214,10,.5); }
+        .ruleta-contenedor { position:relative; width:300px; height:300px; }
+        #ruletaCanvas { border-radius:50%; box-shadow:0 0 30px rgba(255,214,10,.4); }
+        .ruleta-puntero { position:absolute; top:-20px; left:50%; transform:translateX(-50%); font-size:2.5rem; z-index:10; }
+        .btn-girar { padding:15px 50px; background:#FFD60A; border:none; border-radius:30px; font-size:1.4rem; font-weight:bold; color:#1a1a2e; cursor:pointer; box-shadow:0 5px 0 #FB8500; font-family:'Comic Sans MS','Arial',sans-serif; transition:transform .1s; }
+        .btn-girar:active { transform:translateY(3px); }
+        .btn-girar:disabled { opacity:.5; cursor:not-allowed; }
+        .ruleta-resultado { font-size:1.6rem; color:#fff; text-align:center; min-height:40px; }
+
+        /* Panel área de padres (tras autenticación) */
+        #panelPadres {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: linear-gradient(160deg, #4527A0, #1A0A2E);
+            z-index: 9001; display: none;
+            flex-direction: column; align-items: center; justify-content: flex-start;
+            padding: 40px 20px; box-sizing: border-box; gap: 20px; overflow-y: auto;
+        }
+        .padres-panel-titulo { color: #EDE7F6; font-size: 2rem; font-weight: bold; text-align: center; }
+        .padres-panel-subtitulo { color: #CE93D8; font-size: 1rem; text-align: center; }
+        .padres-stats-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+            max-width: 700px; width: 100%;
+        }
+        .stat-card {
+            background: rgba(255,255,255,.1); border-radius: 16px; padding: 16px;
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+            border: 1px solid rgba(255,255,255,.2);
+        }
+        .stat-emoji { font-size: 2rem; }
+        .stat-label { color: #CE93D8; font-size: .85rem; text-align: center; }
+        .stat-valor { color: #fff; font-size: 1.5rem; font-weight: bold; }
+        .padres-info-box {
+            max-width: 700px; width: 100%; background: rgba(255,255,255,.08);
+            border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,.15);
+        }
+        .padres-info-titulo { color: #EDE7F6; font-size: 1.1rem; font-weight: bold; margin-bottom: 10px; }
+        .padres-info-texto { color: #B39DDB; font-size: .9rem; line-height: 1.6; }
+        .padres-info-lista { color: #CE93D8; font-size: .9rem; line-height: 1.9; padding-left: 18px; }
+        .btn-cerrar-padres { padding:12px 36px; background:#FFB703; border:none; border-radius:24px; font-size:1.1rem; color:#fff; cursor:pointer; font-family:'Comic Sans MS',Arial,sans-serif; font-weight:bold; box-shadow:0 4px 0 #FB8500; }
+
+        /* ============================================================
+           SIDEBAR
+        ============================================================ */
+        .sidebar { position:fixed; top:0; left:-320px; width:300px; height:100vh; background:rgba(255,255,255,.96); box-shadow:5px 0 15px rgba(0,0,0,.2); z-index:100; transition:left .4s cubic-bezier(.175,.885,.32,1.15); display:flex; flex-direction:column; padding:20px; box-sizing:border-box; border-top-right-radius:30px; border-bottom-right-radius:30px; }
+        .sidebar.active { left:0; }
+        .btn-cerrar { align-self:flex-end; font-size:1.6rem; cursor:pointer; transition:transform .2s; user-select:none; }
+        .btn-cerrar:hover { transform:scale(1.2); }
+        .sidebar-perfil { text-align:center; margin-top:10px; margin-bottom:25px; background:#E1F5FE; padding:15px; border-radius:20px; border:3px dashed #0288D1; }
+        .sidebar-avatar-circle { width:80px; height:80px; background:#FFE699; border-radius:50%; margin:0 auto 10px; display:flex; justify-content:center; align-items:center; box-shadow:0 4px 6px rgba(0,0,0,.1); overflow:hidden; }
+        .sidebar-avatar-circle img { width:85%; height:85%; object-fit: contain; }
+        .sidebar-perfil h3 { margin:0; color:#01579B; font-size:1.3rem; }
+        .sidebar-perfil p { margin:5px 0 0; color:#546E7A; font-weight:bold; font-size:.95rem; }
+        .sidebar-opciones { display:flex; flex-direction:column; gap:12px; }
+        .opcion-item { display:flex; align-items:center; gap:15px; text-decoration:none; padding:12px 20px; border-radius:15px; font-size:1.15rem; font-weight:bold; transition:transform .2s; cursor: pointer; }
+        .opc-inicio{color:#2E7D32;background:#E8F5E9}.opc-logros{color:#C62828;background:#FFEBEE}.opc-cambiar{color:#E65100;background:#FFF3E0}.opc-padres{color:#4527A0;background:#EDE7F6}
+        .opcion-item:hover { transform:translateX(8px); }
+        .opcion-icono { font-size:1.7rem; }
+        .separador-menu { border:0; height:3px; background:#CFD8DC; margin:5px 0; border-radius:2px; }
+        .menu-overlay { position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,.4); z-index:99; display:none; }
+        .menu-overlay.active { display:block; }
+        .avance-modal { position: fixed; inset: 0; z-index: 2500; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(20,34,63,.55); }
+        .avance-modal.visible { display: flex; }
+        .avance-contenido { width: min(920px, 96vw); max-height: 90vh; overflow-y: auto; position: relative; background: linear-gradient(180deg, #fffaf0, #e9f8ff); border: 4px solid #ffd166; border-radius: 26px; padding: 28px 22px 24px; box-shadow: 0 18px 45px rgba(0,0,0,.22); }
+        .avance-cerrar { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #ff7f7f; color: #fff; font-size: 1.3rem; cursor: pointer; }
+        .avance-titulo { margin: 0 48px 6px 0; color: #1d4e89; text-align: center; font-size: clamp(1.6rem, 4vw, 2.3rem); }
+        .avance-subtitulo { margin: 0 auto 18px; text-align: center; color: #5b4b29; font-weight: 800; }
+        .medallas-obtenidas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 16px; }
+        .medalla-mini { padding: 8px 12px; border-radius: 14px; background: #fff; border: 2px solid #f4cd68; color: #7a4f00; font-weight: 800; }
+        .avance-resumen { background: #fff; border: 3px solid #dbeeff; border-radius: 18px; padding: 14px; margin-bottom: 16px; }
+        .avance-resumen-linea { display: flex; justify-content: space-between; gap: 10px; font-weight: 900; color: #245879; margin-bottom: 8px; }
+        .avance-barra { height: 18px; background: #e5f1f8; border: 2px solid #b5d9ed; border-radius: 999px; overflow: hidden; }
+        .avance-barra span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #56c878, #37a9db); transition: width .35s ease; }
+        .avance-lista { display: grid; gap: 10px; }
+        .avance-leccion { background: #fff; border: 3px solid #dfeaf4; border-radius: 16px; padding: 12px 14px; }
+        .avance-leccion.completa { border-color: #62c985; background: #f1fff5; }
+        .avance-leccion-cabecera { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-weight: 900; color: #174d7a; }
+        .avance-estado { white-space: nowrap; font-size: .9rem; color: #7b8790; }
+        .completa .avance-estado { color: #258d49; }
+        .avance-detalle { margin-top: 5px; color: #516676; font-size: .92rem; }
+        @media (max-width: 640px) { .avance-contenido { padding: 24px 13px 18px; } .avance-leccion-cabecera { align-items: flex-start; flex-direction: column; gap: 4px; } }
+        #indicadorTiempoUso { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 30; padding: 7px 13px; border-radius: 12px; background: rgba(255,255,255,.9); color: #245879; border: 2px solid #b9dced; font-size: .9rem; font-weight: 800; }
+        #bloqueoTiempoUso { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(20,34,63,.88); }
+        #bloqueoTiempoUso.visible { display: flex; }
+        .bloqueo-tiempo-card { width: min(470px, 100%); padding: 30px 24px; border: 4px solid #ffd166; border-radius: 24px; background: #fff8dc; box-shadow: 0 18px 45px rgba(0,0,0,.3); text-align: center; }
+        .bloqueo-tiempo-card h2 { margin: 0 0 12px; color: #7a4f00; }
+        .bloqueo-tiempo-card p { margin: 0 0 22px; color: #5a3d0f; font-weight: 700; line-height: 1.5; }
+        .bloqueo-tiempo-card a { display: inline-block; padding: 13px 20px; border-radius: 14px; background: #7E57C2; color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 #4527A0; }
+    
+
+        .pasitos-tutorial-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.pasitos-tutorial-modal[hidden],
+.pasitos-tutorial-tab[hidden] {
+  display: none;
+}
+
+.pasitos-tutorial-card {
+  width: min(92vw, 1000px);
+  max-height: 90vh;
+  background: #111827;
+  border-radius: 16px;
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pasitos-tutorial-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.pasitos-tutorial-skip {
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pasitos-tutorial-video {
+  width: 100%;
+  max-height: 75vh;
+  border-radius: 12px;
+  background: #000000;
+  object-fit: contain;
+}
+
+.pasitos-tutorial-tab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 9990;
+  background: #1e293b;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+    </style>
+    <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
+</head>
+<body class="dashboard-page">
+
+<div id="pantallaEnsenanza">
+    <div class="ensenanza-titulo" id="ensenanzaTitulo">¡Aprende esto!</div>
+    <div class="ensenanza-contador">
+        <div class="dot-rep" id="dot0"></div>
+        <div class="dot-rep" id="dot1"></div>
+        <div class="dot-rep" id="dot2"></div>
+    </div>
+    <div class="ensenanza-visual-grande" id="ensenanzaVisual"></div>
+    <div class="ensenanza-nombre" id="ensenanzaNombre"></div>
+    <div class="ensenanza-sub" id="ensenanzaSub">Escucha y repite…</div>
+</div>
+
+<!-- LECCIONES -->
+<div id="leccion1" class="pantalla-leccion">
+    <div class="titulo-materia">🎨 Colores</div>
+    <div class="indicador-ronda" id="ronda1">Fase de Exploración</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz1"></span><span id="txt1">Toca cada tarjeta</span></div>
+    <div class="grid-opciones grid-5" id="grid1"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(1)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="leccion2" class="pantalla-leccion">
+    <div class="titulo-materia">🌿 Ciencias Naturales</div>
+    <div class="indicador-ronda" id="ronda2">Fase de Exploración</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz2"></span><span id="txt2">Toca cada tarjeta para aprender de ciencias</span></div>
+    <div class="grid-opciones grid-5" id="grid2"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(2)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="leccion3" class="pantalla-leccion">
+    <div class="titulo-materia">🔤 Letras</div>
+    <div class="indicador-ronda" id="ronda3">Vocales primero</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz3">🔊</span><span id="txt3">Primero aprenderás las vocales y después el abecedario</span></div>
+    <div class="grid-opciones grid-5" id="grid3"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(3)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="leccion4" class="pantalla-leccion">
+    <div class="titulo-materia">🔢 Matemáticas</div>
+    <div class="indicador-ronda" id="ronda4">Cuenta del 1 al 5</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz4">🔊</span><span id="txt4">Primero contarás del 1 al 5 y después continuarás hasta el 20</span></div>
+    <div class="grid-opciones grid-5" id="grid4"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(4)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="leccion6" class="pantalla-leccion">
+    <div class="titulo-materia">TRIBIAS</div>
+    <div class="indicador-ronda" id="ronda6">Trivia • Colores • Pregunta 1 de 6</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz6">🔊</span><span id="txt6">Responde 6 preguntas de cada tema aprendido</span></div>
+    <div class="grid-opciones grid-5" id="grid6"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(6)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="leccion7" class="pantalla-leccion">
+    <div class="titulo-materia">🤝 Sociales</div>
+    <div class="indicador-ronda" id="ronda7">Primero conoce los lugares</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz7">🔊</span><span id="txt7">Toca cada lugar para conocerlo y después responde</span></div>
+    <div class="grid-opciones grid-5" id="grid7"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(7)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="leccion8" class="pantalla-leccion">
+    <div class="titulo-materia">🔊 Percepción de Sonidos</div>
+    <div class="indicador-ronda" id="ronda8">Primero conoce los animales</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz8">🔊</span><span id="txt8">Toca cada animal para escuchar qué sonido hace</span></div>
+    <div class="grid-opciones grid-5" id="grid8"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(8)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="leccion9" class="pantalla-leccion">
+    <div class="titulo-materia">🗂️ Organización</div>
+    <div class="indicador-ronda" id="ronda9">Objetos de la escuela</div>
+    <div class="instruccion-voz"><span class="icono-voz" id="voz9">🔊</span><span id="txt9">Toca cada objeto para conocerlo y después practica</span></div>
+    <div class="grid-opciones grid-5" id="grid9"></div>
+    <button class="btn-regresar" onclick="cerrarLeccion(9)" style="margin-top:10px">🏡 Salir</button>
+</div>
+
+<div id="pantallaMedalla">
+    <div class="ganaste-texto">¡¡Ganaste una Medalla!!</div>
+    <div class="contenedor-medalla-final">
+        <svg class="sol-rayos" viewBox="0 0 340 340" xmlns="http://www.w3.org/2000/svg">
+            <g transform="translate(170,170)">
+                <polygon points="0,-170 12,-130 -12,-130" fill="#FFA500" opacity=".9"/>
+                <polygon points="120,-120 95,-88 75,-110" fill="#FFA500" opacity=".9"/>
+                <polygon points="170,0 130,-12 130,12" fill="#FFA500" opacity=".9"/>
+                <polygon points="120,120 75,110 95,88" fill="#FFA500" opacity=".9"/>
+                <polygon points="0,170 -12,130 12,130" fill="#FFA500" opacity=".9"/>
+                <polygon points="-120,120 -95,88 -75,110" fill="#FFA500" opacity=".9"/>
+                <polygon points="-170,0 -130,12 -130,-12" fill="#FFA500" opacity=".9"/>
+                <polygon points="-120,-120 -75,-110 -95,-88" fill="#FFA500" opacity=".9"/>
+                <polygon points="0,-155 8,-120 -8,-120" fill="#FFB703" opacity=".7"/>
+                <polygon points="110,-110 88,-82 68,-100" fill="#FFB703" opacity=".7"/>
+                <polygon points="155,0 118,-8 118,8" fill="#FFB703" opacity=".7"/>
+                <polygon points="110,110 68,100 88,82" fill="#FFB703" opacity=".7"/>
+                <polygon points="0,155 -8,120 8,120" fill="#FFB703" opacity=".7"/>
+                <polygon points="-110,110 -88,82 -68,100" fill="#FFB703" opacity=".7"/>
+                <polygon points="-155,0 -118,8 -118,-8" fill="#FFB703" opacity=".7"/>
+                <polygon points="-110,-110 -68,-100 -88,-82" fill="#FFB703" opacity=".7"/>
+            </g>
+        </svg>
+        <div class="circulo-dentado">
+            <h2 class="nombre-nino" id="medallaNombre">{{ perfil.nombre_usuario }}</h2>
+            <h3 class="materia-nino" id="medallaMateria">Colores</h3>
+            <p class="puntos-label">Respuestas Correctas:</p>
+            <p class="puntos-nino" id="medallaCorrectas">2 / 2</p>
+            <div class="felicidades-nino">¡Felicidades!</div>
+        </div>
+    </div>
+    <div class="cintas-wrapper">
+        <div class="cinta cinta-izq"></div>
+        <div class="cinta cinta-der"></div>
+    </div>
+    <button class="btn-regresar" onclick="cerrarMedalla()">🏡 Regresar al Parque</button>
+</div>
+
+<!-- PANEL ÁREA DE PADRES -->
+<div id="panelPadres">
+    <div class="padres-panel-titulo">👨‍👩‍👧 Área de Padres y Tutores</div>
+    <div class="padres-panel-subtitulo">Bienvenido al panel de supervisión de Pasitos al Saber</div>
+
+    <div class="padres-stats-grid">
+        <div class="stat-card"><span class="stat-emoji">🎓</span><span class="stat-label">Lecciones disponibles</span><span class="stat-valor">9</span></div>
+        <div class="stat-card"><span class="stat-emoji">🏆</span><span class="stat-label">Áreas de aprendizaje</span><span class="stat-valor">8</span></div>
+        <div class="stat-card"><span class="stat-emoji">⭐</span><span class="stat-label">Nivel del niño</span><span class="stat-valor">Inicial</span></div>
+    </div>
+
+    <div class="padres-info-box">
+        <div class="padres-info-titulo">📋 Contenido educativo por área</div>
+        <ul class="padres-info-lista">
+            <li><strong>🎨 Colores:</strong> 20 colores con nombres y reconocimiento visual</li>
+            <li><strong>🌿 Ciencias:</strong> 20 seres vivos, fenómenos naturales y el cuerpo humano</li>
+            <li><strong>📚 Lenguaje:</strong> 20 letras del abecedario con palabras asociadas</li>
+            <li><strong>🔢 Matemáticas:</strong> Números del 0 al 15, formas geométricas y operaciones básicas</li>
+            <li><strong>🧩 Trivias:</strong> 20 objetos cotidianos del entorno del niño</li>
+            <li><strong>🤝 Sociales:</strong> 20 conceptos de comunidad, familia y valores</li>
+            <li><strong>🔊 Sonidos:</strong> 20 fuentes de sonido (instrumentos, animales, objetos)</li>
+            <li><strong>🗂️ Organización:</strong> 20 útiles escolares y conceptos de orden</li>
+        </ul>
+    </div>
+
+    <div class="padres-info-box">
+        <div class="padres-info-titulo">🧠 Metodología de aprendizaje</div>
+        <div class="padres-info-texto">
+            Cada lección usa el método <strong>Ver → Escuchar → Practicar</strong>. El niño explora los 20 elementos tocándolos dos veces cada uno (Fase de Exploración), luego responde 3 preguntas de evaluación aleatoria. La voz está adaptada al tema: tono musical para Sonidos, tono animado para Ciencias, tono claro y pausado para Letras y Números.
+        </div>
+    </div>
+
+    <div class="padres-info-box">
+        <div class="padres-info-titulo">💡 Recomendaciones para padres</div>
+        <ul class="padres-info-lista">
+            <li>Siéntate junto al niño las primeras sesiones para guiarlo.</li>
+            <li>Celebra cada medalla obtenida para motivar el aprendizaje.</li>
+            <li>Sesiones ideales: 15–20 minutos al día, 2–3 lecciones por sesión.</li>
+            <li>Si el niño se equivoca, la app lo anima automáticamente a intentarlo de nuevo.</li>
+            <li>La Ruleta Sorpresa elige una lección aleatoria para mantener la motivación.</li>
+        </ul>
+    </div>
+
+    <button class="btn-cerrar-padres" onclick="cerrarPanelPadres()">✅ Cerrar Área de Padres</button>
+</div>
+
+<div id="overlayMenu" class="menu-overlay" onclick="toggleMenu()"></div>
+<div id="sidebarMenu" class="sidebar">
+    <div class="btn-cerrar" onclick="toggleMenu()">❌</div>
+    <div class="sidebar-perfil">
+        <div class="sidebar-avatar-circle">
+            <img src="{% static 'core/Imagenes/' %}{{ perfil.avatar }}.png" alt="Avatar">
+        </div>
+        <h3>¡Hola, {{ perfil.nombre_usuario }}!</h3>
+        <p>Edad: {{ perfil.edad }} años</p>
+    </div>
+    <div class="sidebar-opciones">
+        <a href="#" class="opcion-item opc-inicio" onclick="toggleMenu()"><span class="opcion-icono">🏡</span><span>Mi Parque</span></a>
+        <a href="#" class="opcion-item opc-logros" onclick="abrirMisMedallas(event)"><span class="opcion-icono">📈</span><span>Mi Progreso</span></a>
+        <a href="{% url 'crear_perfil' %}" class="opcion-item opc-cambiar"><span class="opcion-icono">🔄</span><span>Cambiar Perfil</span></a>
+        <hr class="separador-menu">
+        <a href="{% url 'area_padres' %}" class="opcion-item opc-padres"><span class="opcion-icono">🔒</span><span>Área de Padres</span></a>
+    </div>
+</div>
+
+<div class="top-bar">
+    <div class="menu-hamburger" onclick="toggleMenu()"><div></div><div></div><div></div></div>
+    <div class="avatar-container" data-url="{% url 'perfil_alumno' %}" onclick="window.location.href = this.dataset.url;">
+        <img src="{% static 'core/Imagenes/' %}{{ perfil.avatar }}.png" alt="Mi Avatar">
+    </div>
+</div>
+<div id="indicadorTiempoUso" aria-live="polite">⏱️ Tiempo restante: Sin límite</div>
+<div id="bloqueoTiempoUso" aria-modal="true" role="dialog">
+    <div class="bloqueo-tiempo-card">
+        <h2>⏰ Tiempo terminado</h2>
+        <p>¡Buen trabajo por hoy! Tu tiempo de juego ha terminado. Pídele a tus padres más tiempo si deseas continuar.</p>
+        <a href="{% url 'area_padres' %}">🔒 Ir al panel de padres</a>
+    </div>
+</div>
+
+<div id="tutorialMenuModal" class="pasitos-tutorial-modal" role="dialog" aria-modal="true" hidden>
+  <div class="pasitos-tutorial-card">
+    <div class="pasitos-tutorial-header">
+      <span>Guía del menú principal</span>
+      <button type="button" id="btnSaltarTutorialMenu" class="pasitos-tutorial-skip">Saltar video</button>
+    </div>
+    <video
+      id="videoTutorialMenu"
+      class="pasitos-tutorial-video"
+      src="{% static 'core/videos/MenuPrincipalSidebar.mp4' %}"
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+  </div>
+</div>
+
+<button
+  type="button"
+  id="pestanaTutorialMenu"
+  class="pasitos-tutorial-tab"
+  aria-label="Ver tutorial del menú"
+  hidden
+>
+  🎬 Tutorial menú
+</button>
+
+<div class="huellas h1">👣</div><div class="huellas h2">👣</div><div class="huellas h3">👣</div>
+<div class="huellas h4">👣</div><div class="huellas h5">👣</div><div class="huellas h6">👣</div>
+<div class="huellas h7">👣</div><div class="huellas h8">👣</div><div class="huellas h9">👣</div>
+<div class="huellas h10">👣</div><div class="huellas h11">👣</div><div class="huellas h12">👣</div>
+<div class="huellas h13">👣</div><div class="huellas h14">👣</div><div class="huellas h15">👣</div>
+<div class="huellas h16">👣</div><div class="huellas h17">👣</div><div class="huellas h18">👣</div>
+<div class="huellas h19">👣</div><div class="huellas h20">👣</div><div class="huellas h21">👣</div>
+
+<div class="parque-map">
+    <div class="estacion-juego" onclick="iniciarLeccion(1)">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/1.png' %}" alt="Colores"></div>
+    </div>
+    <div class="estacion-juego" onclick="iniciarLeccion(2)">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/2.png' %}" alt="Ciencias"></div>
+    </div>
+    <div class="estacion-juego" onclick="iniciarLeccion(3)">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/3.png' %}" alt="Lenguaje"></div>
+    </div>
+    <div class="estacion-juego" onclick="window.location.href=this.dataset.url" data-url="{% url 'menu_matematicas_seleccion' %}">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/4.png' %}" alt="Matematicas"></div>
+    </div>
+    <div class="estacion-juego" onclick="window.location.href=this.dataset.url" data-url="{% url 'lienzo_blanco' %}">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/5.png' %}" alt="Lienzo en Blanco"></div>
+    </div>
+    <div class="estacion-juego" onclick="iniciarLeccion(6)">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/6.png' %}" alt="Trivias"></div>
+    </div>
+    <div class="estacion-juego" onclick="iniciarLeccion(7)">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/7.png' %}" alt="Sociales"></div>
+    </div>
+    <div class="estacion-juego" onclick="iniciarLeccion(8)">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/8.png' %}" alt="Sonidos"></div>
+    </div>
+    <div class="estacion-juego" onclick="iniciarLeccion(9)">
+        <div class="contenedor-imagen"><img src="{% static 'core/Iconos-I/9.png' %}" alt="Organizacion"></div>
+    </div>
+</div>
+
+<div id="modalMisMedallas" class="avance-modal" aria-hidden="true">
+    <section class="avance-contenido" role="dialog" aria-modal="true" aria-labelledby="tituloAvance">
+        <button class="avance-cerrar" onclick="cerrarMisMedallas()" aria-label="Cerrar">✖</button>
+        <h2 class="avance-titulo" id="tituloAvance">📈 Mi Progreso</h2>
+        <p class="avance-subtitulo">Tus medallas aparecen aquí junto con el avance de cada lección.</p>
+        <div class="medallas-obtenidas" id="medallasObtenidas"></div>
+        <div class="avance-resumen"><div class="avance-resumen-linea"><span>Mi Avance de Aprendizaje</span><span id="avancePorcentaje">0%</span></div><div class="avance-barra"><span id="avanceBarraGeneral"></span></div></div>
+        <div class="avance-lista" id="listaAvanceLecciones"></div>
+    </section>
+</div>
+
+<script>
+const NOMBRE_NINO = "{{ perfil.nombre_usuario }}";
+const PERFIL_TIEMPO = '{{ perfil_id|default:""|escapejs }}';
+const LIMITE_TIEMPO_KEY = `pasitos_limite_diario_${PERFIL_TIEMPO}`;
+const FECHA_LOCAL = new Date().toLocaleDateString('en-CA');
+const CONSUMO_TIEMPO_KEY = `pasitos_consumo_diario_${PERFIL_TIEMPO}_${FECHA_LOCAL}`;
+let consumoTiempo = Number(localStorage.getItem(CONSUMO_TIEMPO_KEY) || 0);
+let limiteTiempo = Number(localStorage.getItem(LIMITE_TIEMPO_KEY) || 0);
+let ultimaMarcaTiempo = Date.now();
+let bloqueoTiempoActivo = false;
+
+function actualizarTiempoUso(forzar = false) {
+    const ahora = Date.now();
+    if ((forzar || !document.hidden) && !bloqueoTiempoActivo) consumoTiempo += Math.max(0, (ahora - ultimaMarcaTiempo) / 1000);
+    ultimaMarcaTiempo = ahora;
+    localStorage.setItem(CONSUMO_TIEMPO_KEY, String(Math.floor(consumoTiempo)));
+    const indicador = document.getElementById('indicadorTiempoUso');
+    if (!limiteTiempo) { indicador.textContent = '⏱️ Tiempo restante: Sin límite'; return; }
+    const restante = Math.max(0, limiteTiempo * 60 - consumoTiempo);
+    indicador.textContent = `⏱️ Tiempo restante: ${Math.ceil(restante / 60)} min`;
+    if (restante <= 0) { bloqueoTiempoActivo = true; document.getElementById('bloqueoTiempoUso').classList.add('visible'); }
+}
+setInterval(actualizarTiempoUso, 1000);
+window.addEventListener('pagehide', () => actualizarTiempoUso(true));
+actualizarTiempoUso();
+
+const PERFIL_ID_AVANCE = PERFIL_TIEMPO;
+const LECCIONES_AVANCE_BAJA = [
+    ['Lección 1', 'Colores y objetos', `pasitos_leccion_1_3_4_progress_${PERFIL_ID_AVANCE}`, 4],
+    ['Lección 2', 'Ciencias Naturales', `pasitos_leccion_2_3_4_progress_${PERFIL_ID_AVANCE}`, 2],
+    ['Lección 3', 'Lenguaje', `pasitos_leccion_3_3_4_progress_${PERFIL_ID_AVANCE}`, 2],
+    ['Lección 4', 'Matemáticas', `pasitos_leccion_4_3_4_progress_${PERFIL_ID_AVANCE}`, 4],
+    ['Lección 5', 'Actividad decorativa', null, 0],
+    ['Lección 6', 'Trivias', `pasitos_leccion_6_3_4_progress_${PERFIL_ID_AVANCE}`, 3],
+    ['Lección 7', 'Sociales', `pasitos_leccion_7_3_4_progress_${PERFIL_ID_AVANCE}`, 2],
+    ['Lección 8', 'Percepción de Sonidos', `pasitos_leccion_8_3_4_progress_${PERFIL_ID_AVANCE}`, 2],
+    ['Lección 9', 'Organización', `pasitos_leccion_9_3_4_progress_${PERFIL_ID_AVANCE}`, 3]
+];
+
+function leerProgresoLeccion3_4(clave, total) {
+    if (!clave || !total) return { completedBlocks: [], done: 0, total: 0, complete: false };
+    try {
+        const saved = JSON.parse(localStorage.getItem(clave) || '{}');
+        const completedBlocks = Array.isArray(saved.completedBlocks) ? saved.completedBlocks : [];
+        const done = completedBlocks.filter(blq => Number(blq) >= 1 && Number(blq) <= total).length;
+        return { completedBlocks, done, total, complete: saved.complete === true || done >= total };
+    } catch (error) {
+        return { completedBlocks: [], done: 0, total, complete: false };
+    }
+}
+
+function guardarBloqueLeccion3_4(id, bloque) {
+    const leccion = LECCIONES_AVANCE_BAJA.find(item => item[0] === `Lección ${id}`);
+    if (!leccion || !leccion[2]) return;
+    const clave = leccion[2];
+    const total = leccion[3];
+    const avance = leerProgresoLeccion3_4(clave, total);
+    const completedBlocks = avance.completedBlocks.map(Number);
+    if (!completedBlocks.includes(bloque)) completedBlocks.push(bloque);
+    completedBlocks.sort((a, b) => a - b);
+    const complete = completedBlocks.length >= total;
+    localStorage.setItem(clave, JSON.stringify({ completedBlocks, complete }));
+}
+
+function abrirMisMedallas(event) {
+    if (event) event.preventDefault();
+    toggleMenu();
+    const lista = document.getElementById('listaAvanceLecciones');
+    const medallas = [];
+    let leccionesConRegistro = 0;
+    let leccionesCompletadas = 0;
+
+    lista.innerHTML = LECCIONES_AVANCE_BAJA.map(leccion => {
+        const [numero, nombre, clave, total] = leccion;
+        if (!clave) {
+            return `<article class="avance-leccion"><div class="avance-leccion-cabecera"><span>${numero}: ${nombre}</span><span class="avance-estado">Pendiente</span></div><div class="avance-detalle">Actividad decorativa</div></article>`;
+        }
+        leccionesConRegistro += 1;
+        const avance = leerProgresoLeccion3_4(clave, total);
+        if (avance.complete) {
+            leccionesCompletadas += 1;
+            medallas.push(`<span class="medalla-mini">🏅 ${nombre}</span>`);
+        }
+        const detalle = avance.done
+            ? `${avance.done} de ${avance.total} bloques completados`
+            : 'Sin registro de progreso disponible';
+        return `<article class="avance-leccion ${avance.complete ? 'completa' : ''}"><div class="avance-leccion-cabecera"><span>${numero}: ${nombre}</span><span class="avance-estado">${avance.complete ? '✓ Completado' : 'En progreso / Pendiente'}</span></div><div class="avance-detalle">${detalle}</div></article>`;
+    }).join('');
+
+    document.getElementById('medallasObtenidas').innerHTML = medallas.length
+        ? medallas.join('')
+        : '<span class="medalla-mini">Aún no hay medallas obtenidas</span>';
+    const porcentaje = leccionesConRegistro
+        ? Math.round(leccionesCompletadas / leccionesConRegistro * 100)
+        : 0;
+    document.getElementById('avancePorcentaje').textContent = `${porcentaje}%`;
+    document.getElementById('avanceBarraGeneral').style.width = `${porcentaje}%`;
+    const modal = document.getElementById('modalMisMedallas');
+    modal.classList.add('visible');
+    modal.setAttribute('aria-hidden', 'false');
+}
+
+function cerrarMisMedallas() {
+    const modal = document.getElementById('modalMisMedallas');
+    modal.classList.remove('visible');
+    modal.setAttribute('aria-hidden', 'true');
+}
+
+/* ============================================================
+   CONFIGURACIÓN DE VOZ ADAPTADA POR LECCIÓN
+============================================================ */
+const VOZ_CONFIG = {
+    1: { rate: 0.89, pitch: 1.12, lang: 'es-MX', prefijo: '' },
+    2: { rate: 0.89, pitch: 1.12, lang: 'es-MX', prefijo: '' },
+    3: { rate: 0.88, pitch: 1.15, lang: 'es-MX', prefijo: 'La letra ' },
+    4: { rate: 0.89, pitch: 1.13, lang: 'es-MX', prefijo: 'El número ' },
+    6: { rate: 0.92, pitch: 1.12, lang: 'es-MX', prefijo: '' },
+    7: { rate: 0.89, pitch: 1.12, lang: 'es-MX', prefijo: '' },
+    8: { rate: 0.9,  pitch: 1.15, lang: 'es-MX', prefijo: '¡Escucha! ' },
+    9: { rate: 0.89, pitch: 1.12, lang: 'es-MX', prefijo: '' }
+};
+
+const SONIDOS_ANIMALES = {
+    1: "{% static 'core/audio/animals/perro.ogg' %}",
+    2: "{% static 'core/audio/animals/gato.wav' %}",
+    3: "{% static 'core/audio/animals/vaca.ogg' %}",
+    4: "{% static 'core/audio/animals/oveja.ogg' %}",
+    5: "{% static 'core/audio/animals/gallo.oga' %}",
+    6: "{% static 'core/audio/animals/pato.flac' %}",
+    7: "{% static 'core/audio/animals/cerdo.ogg' %}",
+    8: "{% static 'core/audio/animals/caballo.ogg' %}",
+    9: "{% static 'core/audio/animals/leon.ogg' %}",
+    10: "{% static 'core/audio/animals/mono.wav' %}",
+    11: "{% static 'core/audio/animals/elefante.ogg' %}",
+    13: "{% static 'core/audio/animals/rana.oga' %}",
+    14: "{% static 'core/audio/animals/pajaro.mp3' %}",
+    15: "{% static 'core/audio/animals/buho.wav' %}",
+    16: "{% static 'core/audio/animals/lobo.ogg' %}",
+    17: "{% static 'core/audio/animals/gallina.ogg' %}",
+    18: "{% static 'core/audio/animals/abeja.opus' %}",
+    19: "{% static 'core/audio/animals/grillo.ogg' %}",
+    20: "{% static 'core/audio/animals/delfin.wav' %}"
+};
+
+/* ============================================================
+   LECCIONES AMPLIADAS: 20 ELEMENTOS C/U
+============================================================ */
+const LECCIONES_DATA = {
+    1: {
+        nombreMateria: "Colores y objetos",
+        instruccionEvaluacion: "Toca el color: ",
+        voz: { intro: "¡Vamos a aprender colores y objetos! Primero vemos los colores y luego los objetos con esos colores.", acierto: "¡Sí! ¡Ese es el color correcto!", fallo: "Ese no es, busca bien el color.", fin: "¡Excelente! ¡Conoces los colores y los objetos que tienen cada color!" },
+        elementos: [
+            { id:1, nombre:"Rojo", valor:"#FF3B30",   esColor:true, colorNombre:"rojo" },
+            { id:2, nombre:"Azul", valor:"#2E86DE",   esColor:true, colorNombre:"azul" },
+            { id:3, nombre:"Verde", valor:"#2ECC71",   esColor:true, colorNombre:"verde" },
+            { id:4, nombre:"Café", valor:"#8B5E3C",   esColor:true, colorNombre:"café" },
+            { id:5, nombre:"Amarillo", valor:"#F4D03F",   esColor:true, colorNombre:"amarillo" },
+            { id:6, nombre:"Marrón", valor:"#A66A4E",   esColor:true, colorNombre:"marrón" },
+            { id:7, nombre:"Morado", valor:"#8E44AD",  esColor:true, colorNombre:"morado" },
+            { id:8, nombre:"Coral", valor:"#F39C7A",   esColor:true, colorNombre:"coral" },
+            { id:9, nombre:"Celeste", valor:"#5CC8FF",   esColor:true, colorNombre:"celeste" },
+            { id:10, nombre:"Naranja", valor:"#F39C12",   esColor:true, colorNombre:"naranja" },
+            { id:11, nombre:"Fucsia", valor:"#FF4DB8",   esColor:true, colorNombre:"fucsia" },
+            { id:12, nombre:"Amarillo Claro", valor:"#FDE68A",   esColor:true, colorNombre:"amarillo claro" },
+            { id:13, nombre:"Violeta", valor:"#7D3C98",   esColor:true, colorNombre:"violeta" },
+            { id:14, nombre:"Blanco", valor:"#FDFEFE",   esColor:true, colorNombre:"blanco" },
+            { id:15, nombre:"Negro", valor:"#1C1C1C",   esColor:true, colorNombre:"negro" },
+            { id:16, nombre:"Rosado", valor:"#FFB6C1",   esColor:true, colorNombre:"rosado" },
+            { id:17, nombre:"Verde Limón", valor:"#C4F13A",   esColor:true, colorNombre:"verde limón" },
+            { id:18, nombre:"Azul Marino", valor:"#1B3A6E",   esColor:true, colorNombre:"azul marino" },
+            { id:19, nombre:"Turquesa", valor:"#1ABC9C",   esColor:true, colorNombre:"turquesa" },
+            { id:20, nombre:"Gris", valor:"#95A5A6",   esColor:true, colorNombre:"gris" }
+        ],
+        objetos: [
+            { id:21, nombre:"Manzana", valor:"🍎", colorBase:"#FF3B30", colorNombre:"rojo", descripcion:"Manzana roja. La manzana es roja.", esColor:false },
+            { id:22, nombre:"Mar", valor:"🌊", colorBase:"#2E86DE", colorNombre:"azul", descripcion:"Mar azul. El mar es azul.", esColor:false },
+            { id:23, nombre:"Hoja", valor:"🍃", colorBase:"#2ECC71", colorNombre:"verde", descripcion:"Hoja verde. La hoja es verde.", esColor:false },
+            { id:24, nombre:"Madera", valor:"🪵", colorBase:"#8B5E3C", colorNombre:"café", descripcion:"Madera café. La madera es café.", esColor:false },
+            { id:25, nombre:"Sol", valor:"☀️", colorBase:"#F4D03F", colorNombre:"amarillo", descripcion:"Sol amarillo. El sol es amarillo.", esColor:false },
+            { id:26, nombre:"Tierra", valor:"🌍", colorBase:"#A66A4E", colorNombre:"marrón", descripcion:"Tierra marrón. La tierra es marrón.", esColor:false },
+            { id:27, nombre:"Uva", valor:"🍇", colorBase:"#8E44AD", colorNombre:"morado", descripcion:"Uva morada. La uva es morada.", esColor:false },
+            { id:28, nombre:"Cangrejo", valor:"🦀", colorBase:"#F39C7A", colorNombre:"coral", descripcion:"Cangrejo coral. El cangrejo es coral.", esColor:false },
+            { id:29, nombre:"Nube", valor:"☁️", colorBase:"#5CC8FF", colorNombre:"celeste", descripcion:"Nube celeste. La nube es celeste.", esColor:false },
+            { id:30, nombre:"Naranja", valor:"🍊", colorBase:"#F39C12", colorNombre:"naranja", descripcion:"Naranja naranja. La naranja es naranja.", esColor:false },
+            { id:31, nombre:"Flor", valor:"🌺", colorBase:"#FF4DB8", colorNombre:"fucsia", descripcion:"Flor fucsia. La flor es fucsia.", esColor:false },
+            { id:32, nombre:"Luna", valor:"🌙", colorBase:"#FDE68A", colorNombre:"amarillo claro", descripcion:"Luna amarilla clara. La luna es amarilla clara.", esColor:false },
+            { id:33, nombre:"Mariposa", valor:"🦋", colorBase:"#7D3C98", colorNombre:"violeta", descripcion:"Mariposa violeta. La mariposa es violeta.", esColor:false },
+            { id:34, nombre:"Algodón", valor:"🧸", colorBase:"#FDFEFE", colorNombre:"blanco", descripcion:"Algodón blanco. El algodón es blanco.", esColor:false },
+            { id:35, nombre:"Búho", valor:"🦉", colorBase:"#1C1C1C", colorNombre:"negro", descripcion:"Búho negro. El búho es negro.", esColor:false },
+            { id:36, nombre:"Rosa", valor:"🌹", colorBase:"#FFB6C1", colorNombre:"rosado", descripcion:"Rosa rosada. La rosa es rosada.", esColor:false },
+            { id:37, nombre:"Limón", valor:"🍋", colorBase:"#C4F13A", colorNombre:"verde limón", descripcion:"Limón verde limón. El limón es verde limón.", esColor:false },
+            { id:38, nombre:"Ballena", valor:"🐳", colorBase:"#1B3A6E", colorNombre:"azul marino", descripcion:"Ballena azul marino. La ballena es azul marino.", esColor:false },
+            { id:39, nombre:"Joya", valor:"💎", colorBase:"#1ABC9C", colorNombre:"turquesa", descripcion:"Joya turquesa. La joya es turquesa.", esColor:false },
+            { id:40, nombre:"Ratón", valor:"🐭", colorBase:"#95A5A6", colorNombre:"gris", descripcion:"Ratón gris. El ratón es gris.", esColor:false }
+        ]
+    },
+    2: {
+        nombreMateria: "Ciencias Naturales",
+        instruccionEvaluacion: "Busca: ",
+        voz: { intro: "¡Exploremos la naturaleza! Toca cada figura para saber qué es.", acierto: "¡Muy bien! ¡Lo encontraste!", fallo: "Hmm, ese no es. ¡Sigue buscando!", fin: "¡Eres un científico increíble!" },
+        elementos: [
+            { id:1,  nombre:"Árbol",       valor:"🌳", esColor:false },
+            { id:2,  nombre:"Flor",        valor:"🌸", esColor:false },
+            { id:3,  nombre:"Perrito",     valor:"🐶", esColor:false },
+            { id:4,  nombre:"Gatito",      valor:"🐱", esColor:false },
+            { id:5,  nombre:"León",        valor:"🦁", esColor:false },
+            { id:6,  nombre:"Pájaro",      valor:"🐦", esColor:false },
+            { id:7,  nombre:"Pez",         valor:"🐟", esColor:false },
+            { id:8,  nombre:"Sol",         valor:"☀️", esColor:false },
+            { id:9,  nombre:"Luna",        valor:"🌙", esColor:false },
+            { id:10, nombre:"Nube",        valor:"☁️", esColor:false },
+            { id:11, nombre:"Mariposa",    valor:"🦋", esColor:false },
+            { id:12, nombre:"Rana",        valor:"🐸", esColor:false },
+            { id:13, nombre:"Hongo",       valor:"🍄", esColor:false },
+            { id:14, nombre:"Planta",      valor:"🌱", esColor:false },
+            { id:15, nombre:"Vaca",        valor:"🐮", esColor:false },
+            { id:16, nombre:"Conejo",      valor:"🐰", esColor:false },
+            { id:17, nombre:"Tortuga",     valor:"🐢", esColor:false },
+            { id:18, nombre:"Volcán",      valor:"🌋", esColor:false },
+            { id:19, nombre:"Montaña",     valor:"⛰️", esColor:false },
+            { id:20, nombre:"Río",         valor:"🏞️", esColor:false }
+        ]
+    },
+    3: {
+        nombreMateria: "Letras",
+        instruccionEvaluacion: "Busca la letra: ",
+        voz: { intro: "¡Vamos a aprender letras! Primero aprenderás las vocales: A, E, I, O, U. Después aprenderás las letras del abecedario. Toca cada letra y repítela con entusiasmo.", acierto: "¡Muy bien! ¡Esa es la letra correcta!", fallo: "Esa no es. ¡Mira bien la letra y vuelve a intentarlo!", fin: "¡Excelente! ¡Terminaste la práctica de letras!" },
+        elementos: [
+            { id:1,  nombre:"A", valor:"A", esColor:false },
+            { id:2,  nombre:"E", valor:"E", esColor:false },
+            { id:3,  nombre:"I", valor:"I", esColor:false },
+            { id:4,  nombre:"O", valor:"O", esColor:false },
+            { id:5,  nombre:"U", valor:"U", esColor:false },
+            { id:6,  nombre:"B", valor:"B", esColor:false },
+            { id:7,  nombre:"C", valor:"C", esColor:false },
+            { id:8,  nombre:"D", valor:"D", esColor:false },
+            { id:9,  nombre:"F", valor:"F", esColor:false },
+            { id:10, nombre:"G", valor:"G", esColor:false },
+            { id:11, nombre:"H", valor:"H", esColor:false },
+            { id:12, nombre:"J", valor:"J", esColor:false },
+            { id:13, nombre:"K", valor:"K", esColor:false },
+            { id:14, nombre:"L", valor:"L", esColor:false },
+            { id:15, nombre:"M", valor:"M", esColor:false },
+            { id:16, nombre:"N", valor:"N", esColor:false },
+            { id:17, nombre:"Ñ", valor:"Ñ", esColor:false },
+            { id:18, nombre:"P", valor:"P", esColor:false },
+            { id:19, nombre:"Q", valor:"Q", esColor:false },
+            { id:20, nombre:"R", valor:"R", esColor:false }
+        ]
+    },
+    4: {
+        nombreMateria: "Matemáticas",
+        instruccionEvaluacion: "Busca el número: ",
+        voz: { intro: "¡Es hora de contar! Primero aprenderás los números del 1 al 5. Después contarás del 6 al 10, del 11 al 15 y del 16 al 20. Toca cada número para aprenderlo.", acierto: "¡Excelente! ¡Ese es el número!", fallo: "Ese no es el número. ¡Inténtalo!", fin: "¡Eres un matemático genial!" },
+        elementos: [
+            { id:1,  nombre:"Uno",       valor:"1",  esColor:false },
+            { id:2,  nombre:"Dos",       valor:"2",  esColor:false },
+            { id:3,  nombre:"Tres",      valor:"3",  esColor:false },
+            { id:4,  nombre:"Cuatro",    valor:"4",  esColor:false },
+            { id:5,  nombre:"Cinco",     valor:"5",  esColor:false },
+            { id:6,  nombre:"Seis",      valor:"6",  esColor:false },
+            { id:7,  nombre:"Siete",     valor:"7",  esColor:false },
+            { id:8,  nombre:"Ocho",      valor:"8",  esColor:false },
+            { id:9,  nombre:"Nueve",     valor:"9",  esColor:false },
+            { id:10, nombre:"Diez",      valor:"10", esColor:false },
+            { id:11, nombre:"Once",      valor:"11", esColor:false },
+            { id:12, nombre:"Doce",      valor:"12", esColor:false },
+            { id:13, nombre:"Trece",     valor:"13", esColor:false },
+            { id:14, nombre:"Catorce",   valor:"14", esColor:false },
+            { id:15, nombre:"Quince",    valor:"15", esColor:false },
+            { id:16, nombre:"Dieciséis", valor:"16", esColor:false },
+            { id:17, nombre:"Diecisiete",valor:"17", esColor:false },
+            { id:18, nombre:"Dieciocho", valor:"18", esColor:false },
+            { id:19, nombre:"Diecinueve",valor:"19", esColor:false },
+            { id:20, nombre:"Veinte",    valor:"20", esColor:false }
+        ]
+    },
+    6: {
+        nombreMateria: "Trivias",
+        instruccionEvaluacion: "Busca la respuesta: ",
+        voz: { intro: "¡Vamos a jugar trivias! Responderás preguntas de colores, ciencias naturales y números.", acierto: "¡Genial! ¡Respuesta correcta!", fallo: "Esa no es. ¡Observa y prueba otra vez!", fin: "¡Fantástico! ¡Terminaste todas las trivias!" },
+        elementos: [
+            { id:1, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿De qué color es la manzana?", valor:"🍎", correcta:"Rojo", opciones:["Rojo","Azul","Verde"] },
+            { id:2, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿Qué color parece la hierba?", valor:"🌿", correcta:"Verde", opciones:["Verde","Morado","Naranja"] },
+            { id:3, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿De qué color es el cielo despejado?", valor:"☀️", correcta:"Azul", opciones:["Azul","Rojo","Negro"] },
+            { id:4, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿Qué color parece el sol?", valor:"🌞", correcta:"Amarillo", opciones:["Amarillo","Violeta","Gris"] },
+            { id:5, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿Qué color es una naranja?", valor:"🍊", correcta:"Naranja", opciones:["Naranja","Celeste","Blanco"] },
+            { id:6, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿Qué color es la uva?", valor:"🍇", correcta:"Morado", opciones:["Morado","Verde","Café"] },
+            { id:7, grupo:"Ciencias Naturales", tema:"🌿 Ciencias Naturales", pregunta:"¿Cuál de estos es un ser vivo?", valor:"🌳", correcta:"Árbol", opciones:["Árbol","Avión","Reloj"] },
+            { id:8, grupo:"Ciencias Naturales", tema:"🌿 Ciencias Naturales", pregunta:"¿Qué animal puede volar?", valor:"🦋", correcta:"Mariposa", opciones:["Mariposa","Vaca","Pez"] },
+            { id:9, grupo:"Ciencias Naturales", tema:"🌿 Ciencias Naturales", pregunta:"¿Qué necesita una planta para crecer?", valor:"🌱", correcta:"Agua", opciones:["Agua","Juguetes","Zapatos"] },
+            { id:10, grupo:"Ciencias Naturales", tema:"🌿 Ciencias Naturales", pregunta:"¿Dónde viven los peces?", valor:"🐟", correcta:"Agua", opciones:["Agua","Arena seca","Nubes"] },
+            { id:11, grupo:"Ciencias Naturales", tema:"🌿 Ciencias Naturales", pregunta:"¿Qué animal dice muu?", valor:"🐮", correcta:"Vaca", opciones:["Vaca","Gato","Pájaro"] },
+            { id:12, grupo:"Ciencias Naturales", tema:"🌿 Ciencias Naturales", pregunta:"¿Qué vemos de día en el cielo?", valor:"☀️", correcta:"Sol", opciones:["Sol","Luna","Estrella"] },
+            { id:13, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿De qué color es el tomate?", valor:"🍅", correcta:"Rojo", opciones:["Rojo","Amarillo","Azul"] },
+            { id:14, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿Qué color tienen las hojas de los árboles?", valor:"🌳", correcta:"Verde", opciones:["Verde","Morado","Naranja"] },
+            { id:15, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿De qué color es un plátano maduro?", valor:"🍌", correcta:"Amarillo", opciones:["Amarillo","Azul","Negro"] },
+            { id:16, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿Qué color tiene una zanahoria?", valor:"🥕", correcta:"Naranja", opciones:["Naranja","Rosa","Verde"] },
+            { id:17, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿De qué color son las nubes blancas?", valor:"☁️", correcta:"Blanco", opciones:["Blanco","Café","Rojo"] },
+            { id:18, grupo:"Colores", tema:"🎨 Colores", pregunta:"¿De qué color suele ser una berenjena?", valor:"🍆", correcta:"Morado", opciones:["Morado","Amarillo","Verde"] },
+            { id:19, grupo:"Números", tema:"🔢 Números", pregunta:"¿Qué número viene después del 4?", valor:"4️⃣➡️", correcta:"5", opciones:["3","5","7"] },
+            { id:20, grupo:"Números", tema:"🔢 Números", pregunta:"¿Cuál número es mayor?", valor:"📊", correcta:"10", opciones:["3","7","10"] },
+            { id:21, grupo:"Números", tema:"🔢 Números", pregunta:"¿Cuántos dedos tiene una mano?", valor:"🖐️", correcta:"5", opciones:["3","5","8"] },
+            { id:22, grupo:"Números", tema:"🔢 Números", pregunta:"¿Qué número viene antes del 3?", valor:"?️⃣3️⃣", correcta:"2", opciones:["1","2","4"] },
+            { id:23, grupo:"Números", tema:"🔢 Números", pregunta:"¿Cuánto es 2 más 2?", valor:"2️⃣➕2️⃣", correcta:"4", opciones:["3","4","5"] },
+            { id:24, grupo:"Números", tema:"🔢 Números", pregunta:"¿Qué número representa una docena?", valor:"🔢", correcta:"12", opciones:["5","10","12"] }
+        ]
+    },
+    7: {
+        nombreMateria: "Lugares de mi comunidad",
+        instruccionEvaluacion: "¿Qué lugar es: ",
+        voz: { intro: "Vamos a conocer lugares de nuestra comunidad. Primero tocarás cada lugar y después responderás preguntas sobre ellos.", acierto: "¡Muy bien! ¡Conoces ese lugar!", fallo: "Esa no es. Mira las opciones e inténtalo otra vez.", fin: "¡Excelente! ¡Aprendiste sobre los lugares de tu comunidad!" },
+        elementos: [
+            { id:1,  nombre:"Casa",       valor:"🏠", descripcion:"La casa es donde vive una familia.", esColor:false },
+            { id:2,  nombre:"Escuela",    valor:"🏫", descripcion:"En la escuela aprendemos y jugamos.", esColor:false },
+            { id:3,  nombre:"Parque",     valor:"🏞️", descripcion:"En el parque podemos jugar al aire libre.", esColor:false },
+            { id:4,  nombre:"Hospital",   valor:"🏥", descripcion:"En el hospital cuidan la salud.", esColor:false },
+            { id:5,  nombre:"Mercado",    valor:"🏪", descripcion:"En el mercado encontramos alimentos.", esColor:false },
+            { id:6,  nombre:"Biblioteca", valor:"📚", descripcion:"En la biblioteca encontramos libros.", esColor:false },
+            { id:7,  nombre:"Iglesia",    valor:"⛪", descripcion:"La iglesia es un lugar de la comunidad.", esColor:false },
+            { id:8,  nombre:"Estación",   valor:"🚉", descripcion:"En la estación esperamos el tren.", esColor:false },
+            { id:9,  nombre:"Bomberos",   valor:"🚒", descripcion:"Los bomberos ayudan en emergencias.", esColor:false },
+            { id:10, nombre:"Comisaría",  valor:"🚓", descripcion:"En la comisaría trabajan los policías.", esColor:false },
+            { id:11, nombre:"Playa",      valor:"🏖️", descripcion:"La playa está junto al mar.", esColor:false },
+            { id:12, nombre:"Granja",     valor:"🚜", descripcion:"En la granja viven animales y crecen plantas.", esColor:false },
+            { id:13, nombre:"Panadería",  valor:"🥖", descripcion:"En la panadería hacen pan.", esColor:false },
+            { id:14, nombre:"Farmacia",   valor:"💊", descripcion:"En la farmacia encontramos medicinas.", esColor:false },
+            { id:15, nombre:"Restaurante",valor:"🍽️", descripcion:"En el restaurante podemos comer.", esColor:false },
+            { id:16, nombre:"Museo",      valor:"🏛️", descripcion:"En el museo aprendemos cosas interesantes.", esColor:false },
+            { id:17, nombre:"Pueblo",     valor:"🏘️", descripcion:"El pueblo es una comunidad de familias.", esColor:false },
+            { id:18, nombre:"Ciudad",     valor:"🏙️", descripcion:"En la ciudad hay muchos lugares.", esColor:false },
+            { id:19, nombre:"Puente",     valor:"🌉", descripcion:"El puente ayuda a cruzar de un lugar a otro.", esColor:false },
+            { id:20, nombre:"Biblioteca infantil", valor:"🧒📖", descripcion:"En este lugar los niños leen cuentos.", esColor:false }
+        ]
+    },
+    8: {
+        nombreMateria: "Sonidos de los animales",
+        instruccionEvaluacion: "¿Qué animal hace: ",
+        voz: { intro: "¡Vamos a explorar los sonidos de los animales! Toca una tarjeta, escucha con atención y descubre quién hace ese sonido. Después jugaremos a adivinar.", acierto: "¡Sí! ¡Ese animal hace ese sonido!", fallo: "Ese no es. Escucha el sonido e inténtalo otra vez.", fin: "¡Excelente! ¡Reconoces los sonidos de los animales!" },
+        elementos: [
+            { id:1, nombre:"Perro", valor:"🐶", sonido:"Guau, guau", esColor:false },
+            { id:2, nombre:"Gato", valor:"🐱", sonido:"Miau, miau", esColor:false },
+            { id:3, nombre:"Vaca", valor:"🐮", sonido:"Muu, muu", esColor:false },
+            { id:4, nombre:"Oveja", valor:"🐑", sonido:"Bee, bee", esColor:false },
+            { id:5, nombre:"Gallo", valor:"🐓", sonido:"Quiquiriquí", esColor:false },
+            { id:6, nombre:"Pato", valor:"🦆", sonido:"Cuac, cuac", esColor:false },
+            { id:7, nombre:"Cerdo", valor:"🐷", sonido:"Oinc, oinc", esColor:false },
+            { id:8, nombre:"Caballo", valor:"🐴", sonido:"Hiii, hiii", esColor:false },
+            { id:9, nombre:"León", valor:"🦁", sonido:"Grrrr", esColor:false },
+            { id:10, nombre:"Mono", valor:"🐒", sonido:"U, u, a, a", esColor:false },
+            { id:11, nombre:"Elefante", valor:"🐘", sonido:"Pruuu", esColor:false },
+            { id:12, nombre:"Serpiente", valor:"🐍", sonido:"Sss, sss", esColor:false },
+            { id:13, nombre:"Rana", valor:"🐸", sonido:"Croac, croac", esColor:false },
+            { id:14, nombre:"Pájaro", valor:"🐦", sonido:"Pío, pío", esColor:false },
+            { id:15, nombre:"Búho", valor:"🦉", sonido:"Uu, uu", esColor:false },
+            { id:16, nombre:"Lobo", valor:"🐺", sonido:"Aúuu", esColor:false },
+            { id:17, nombre:"Gallina", valor:"🐔", sonido:"Clo, clo", esColor:false },
+            { id:18, nombre:"Abeja", valor:"🐝", sonido:"Bzzz, bzzz", esColor:false },
+            { id:19, nombre:"Grillo", valor:"🦗", sonido:"Cri, cri", esColor:false },
+            { id:20, nombre:"Delfín", valor:"🐬", sonido:"Chiii, chiii", esColor:false }
+        ]
+    },
+    9: {
+        nombreMateria: "Organización",
+        instruccionEvaluacion: "Selecciona el objeto: ",
+        voz: { intro: "¡Vamos a conocer objetos de la escuela, objetos personales y objetos de la casa! Toca cada tarjeta y después practica.", acierto: "¡Correcto! ¡Qué ordenado!", fallo: "Ese no es. ¡Mira con atención!", fin: "¡Eres muy organizado! ¡Excelente trabajo!" },
+        elementos: [
+            { id:1, nombre:"Lápiz", valor:"✏️", grupo:"Escuela", descripcion:"Esto es un lapiz" , esColor:false },
+            { id:2, nombre:"Cuaderno", valor:"📒", grupo:"Escuela", descripcion:"Sirve para escribir las tareas.", esColor:false },
+            { id:3, nombre:"Regla", valor:"📏", grupo:"Escuela", descripcion:"Sirve para medir y hacer líneas.", esColor:false },
+            { id:4, nombre:"Mochila", valor:"🎒", grupo:"Escuela", descripcion:"Guarda los útiles escolares.", esColor:false },
+            { id:5, nombre:"Tijeras", valor:"✂️", grupo:"Escuela", descripcion:"Sirven para cortar papel.", esColor:false },
+            { id:6, nombre:"Libro", valor:"📘", grupo:"Escuela", descripcion:"Nos ayuda a aprender y leer.", esColor:false },
+            { id:7, nombre:"Goma", valor:"🧼", grupo:"Escuela", descripcion:"Sirve para borrar el lápiz.", esColor:false },
+            { id:8, nombre:"Cepillo", valor:"🪥", grupo:"Personal", descripcion:"Sirve para limpiar los dientes.", esColor:false },
+            { id:9, nombre:"Zapatos", valor:"👟", grupo:"Personal", descripcion:"Protegen nuestros pies.", esColor:false },
+            { id:10, nombre:"Sombrero", valor:"🧢", grupo:"Personal", descripcion:"Protege nuestra cabeza del sol.", esColor:false },
+            { id:11, nombre:"Ropa", valor:"👕", grupo:"Personal", descripcion:"La usamos para vestirnos.", esColor:false },
+            { id:12, nombre:"Juguete", valor:"🧸", grupo:"Personal", descripcion:"Sirve para jugar.", esColor:false },
+            { id:13, nombre:"Botella", valor:"🧴", grupo:"Personal", descripcion:"Guarda agua para beber.", esColor:false },
+            { id:14, nombre:"Cama", valor:"🛏️", grupo:"Casa", descripcion:"Sirve para dormir y descansar.", esColor:false },
+            { id:15, nombre:"Mesa", valor:"🪑", grupo:"Casa", descripcion:"La usamos para comer o trabajar.", esColor:false },
+            { id:16, nombre:"Puerta", valor:"🚪", grupo:"Casa", descripcion:"Sirve para entrar y salir.", esColor:false },
+            { id:17, nombre:"Cocina", valor:"🍳", grupo:"Casa", descripcion:"En ella preparamos alimentos.", esColor:false },
+            { id:18, nombre:"Televisión", valor:"📺", grupo:"Casa", descripcion:"Sirve para ver programas.", esColor:false },
+            { id:19, nombre:"Lámpara", valor:"💡", grupo:"Casa", descripcion:"Nos da luz.", esColor:false },
+            { id:20, nombre:"Sofá", valor:"🛋️", grupo:"Casa", descripcion:"Sirve para sentarse y descansar.", esColor:false }
+        ]
+    }
+};
+
+/* ============================================================
+   VARIABLES DE ESTADO
+============================================================ */
+let leccionActualId = null;
+let accionPosteriorMedalla = null;
+let estadoLeccion = {};
+
+/* ============================================================
+   FUNCIÓN DE VOZ ÚNICA Y LIMPIA
+============================================================ */
+function cargarVocesEspanol() {
+    const sintesis = window.speechSynthesis;
+    const vocesIniciales = sintesis.getVoices();
+    if (vocesIniciales.length) return Promise.resolve(vocesIniciales);
+
+    return new Promise(resolve => {
+        let resuelto = false;
+        const finalizar = () => {
+            if (resuelto) return;
+            resuelto = true;
+            clearTimeout(temporizador);
+            sintesis.removeEventListener('voiceschanged', alCambiarVoces);
+            resolve(sintesis.getVoices());
+        };
+        const alCambiarVoces = () => finalizar();
+        const temporizador = setTimeout(finalizar, 1200);
+        sintesis.addEventListener('voiceschanged', alCambiarVoces);
+    });
+}
+
+function elegirVozEspanol(voces, idiomaPreferido) {
+    const opciones = voces.filter(voz => /^es(?:-|$)/i.test(voz.lang || ''));
+    if (!opciones.length) return null;
+
+    const puntaje = voz => {
+        const datos = `${voz.name} ${voz.lang}`;
+        let valor = 0;
+        if (/natural|neural|online|premium/i.test(datos)) valor += 70;
+        if (/laura|elvira|camila|sofia|helena|sabina|monica|paulina|dalia|lucia|female|mujer/i.test(datos)) valor += 35;
+        if (/microsoft|google|apple/i.test(datos)) valor += 15;
+        if (voz.lang.toLowerCase() === idiomaPreferido.toLowerCase()) valor += 20;
+        else if (/^es-(mx|us|419)$/i.test(voz.lang)) valor += 12;
+        if (voz.localService === false) valor += 5;
+        return valor;
+    };
+
+    return opciones.reduce((mejor, voz) => puntaje(voz) > puntaje(mejor) ? voz : mejor);
+}
+
+let solicitudVozActual = 0;
+let solicitudSonidoAnimal = 0;
+let sonidoAnimalActual = null;
+
+function hablar(texto, onEnd) {
+    const solicitud = ++solicitudVozActual;
+    let estadoNarrador = localStorage.getItem('pasitos_narrador');
+    if (estadoNarrador === null) {
+        estadoNarrador = 'true';
+        localStorage.setItem('pasitos_narrador', 'true');
+    }
+
+    if (estadoNarrador !== 'true') {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (onEnd) onEnd();
+        return; 
+    }
+
+    if (!window.speechSynthesis) { if(onEnd) onEnd(); return; }
+    window.speechSynthesis.cancel();
+    const cfg = leccionActualId ? (VOZ_CONFIG[leccionActualId] || VOZ_CONFIG[1]) : { rate:0.93, pitch:1.05, lang:'es-MX' };
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = cfg.lang || 'es-MX';
+    u.rate = cfg.rate || 0.9;
+    u.pitch = cfg.pitch || 1.12;
+    u.volume = 1;
+
+    let finalizada = false;
+    const finalizacion = () => {
+        if (finalizada || solicitud !== solicitudVozActual) return;
+        finalizada = true;
+        if (typeof onEnd === 'function') onEnd();
+    };
+    u.onend = finalizacion;
+    u.onerror = finalizacion;
+    cargarVocesEspanol().then(voces => {
+        if (solicitud !== solicitudVozActual) return;
+        if (estadoNarrador !== 'true' || !window.speechSynthesis) return finalizacion();
+        const vozPreferida = elegirVozEspanol(voces, u.lang);
+        if (vozPreferida) {
+            u.voice = vozPreferida;
+            u.lang = vozPreferida.lang;
+        }
+        window.speechSynthesis.speak(u);
+    });
+}
+
+function hablarNombre(el) {
+    const cfg = VOZ_CONFIG[leccionActualId] || VOZ_CONFIG[1];
+    const prefijo = cfg.prefijo || '';
+    hablar(prefijo + el.nombre);
+}
+
+function reproducirSonidoAnimal(animal, alTerminar) {
+    const solicitud = ++solicitudSonidoAnimal;
+    if (sonidoAnimalActual) {
+        sonidoAnimalActual.pause();
+        sonidoAnimalActual = null;
+    }
+
+    const ruta = SONIDOS_ANIMALES[animal.id];
+    if (!ruta) {
+        hablar(`${animal.nombre} hace ${animal.sonido}.`, alTerminar);
+        return;
+    }
+
+    const audio = new Audio(ruta);
+    sonidoAnimalActual = audio;
+    let finalizado = false;
+    let temporizador;
+
+    const limpiar = () => {
+        if (finalizado || solicitud !== solicitudSonidoAnimal) return false;
+        finalizado = true;
+        clearTimeout(temporizador);
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        if (sonidoAnimalActual === audio) sonidoAnimalActual = null;
+        return true;
+    };
+
+    const finalizar = () => {
+        if (limpiar() && typeof alTerminar === 'function') alTerminar();
+    };
+
+    const usarGuiaDeVoz = () => {
+        if (limpiar()) hablar(`${animal.nombre} hace ${animal.sonido}.`, alTerminar);
+    };
+
+    audio.onended = finalizar;
+    audio.onerror = usarGuiaDeVoz;
+    const reproduccion = audio.play();
+    if (reproduccion && typeof reproduccion.catch === 'function') {
+        reproduccion.catch(usarGuiaDeVoz);
+    }
+    temporizador = setTimeout(finalizar, 6000);
+}
+
+function obtenerElementosSeccion(id, numeroSeccion) {
+    const data = LECCIONES_DATA[id];
+    if (data && data.secciones && data.secciones[numeroSeccion]) {
+        return data.secciones[numeroSeccion].elementos;
+    }
+    return data ? data.elementos || [] : [];
+}
+
+/* ============================================================
+   MENÚ SIDEBAR
+============================================================ */
+function toggleMenu() {
+    document.getElementById('sidebarMenu').classList.toggle('active');
+    document.getElementById('overlayMenu').classList.toggle('active');
+}
+
+function cerrarPanelPadres() {
+    document.getElementById('panelPadres').style.display = 'none';
+}
+
+(function () {
+  const CLAVE_TUTORIAL_MENU = "pasitos_visto_menu_principal_3_4";
+  const modal = document.getElementById("tutorialMenuModal");
+  const video = document.getElementById("videoTutorialMenu");
+  const btnSaltar = document.getElementById("btnSaltarTutorialMenu");
+  const pestana = document.getElementById("pestanaTutorialMenu");
+  const sidebar = document.getElementById("sidebarMenu");
+
+  if (!modal || !video || !btnSaltar || !pestana || !sidebar) return;
+
+  video.muted = true;
+
+  function abrirModalTutorial(reproducir) {
+    pestana.hidden = true;
+    modal.hidden = false;
+    if (reproducir) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
+  }
+
+  function pasarAPestanaEstatica(marcarVisto) {
+    video.pause();
+    modal.hidden = true;
+    pestana.hidden = false;
+    if (marcarVisto) {
+      localStorage.setItem(CLAVE_TUTORIAL_MENU, "1");
+    }
+  }
+
+  btnSaltar.addEventListener("click", function () {
+    pasarAPestanaEstatica(true);
+  });
+
+  pestana.addEventListener("click", function () {
+    abrirModalTutorial(true);
+  });
+
+video.addEventListener("ended", function () {
+  pasarAPestanaEstatica(true);
+});
+
+if (typeof window.toggleMenu === "function") {
+    const toggleMenuOriginal = window.toggleMenu;
+    window.toggleMenu = function () {
+      toggleMenuOriginal.apply(this, arguments);
+
+      const menuAbierto =
+        sidebar.classList.contains("active") ||
+        sidebar.classList.contains("open") ||
+        sidebar.classList.contains("abierto") ||
+        sidebar.classList.contains("show") ||
+        window.getComputedStyle(sidebar).display !== "none";
+
+      const yaVisto = localStorage.getItem(CLAVE_TUTORIAL_MENU) === "1";
+
+      if (menuAbierto && !yaVisto) {
+        abrirModalTutorial(true);
+      } else if (menuAbierto && yaVisto) {
+        pasarAPestanaEstatica(false);
+      } else {
+        video.pause();
+        modal.hidden = true;
+      }
+    };
+  }
+})();
+
+/* ============================================================
+   LÓGICA GENERAL DE LECCIONES
+============================================================ */
+function mezclarLista(lista) {
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+}
+
+function obtenerColorTexto(hex) {
+    const limpio = hex.replace('#', '');
+    const r = parseInt(limpio.substring(0, 2), 16);
+    const g = parseInt(limpio.substring(2, 4), 16);
+    const b = parseInt(limpio.substring(4, 6), 16);
+    const luminancia = (0.299 * r + 0.587 * g + 0.114 * b);
+    return luminancia > 180 ? '#1E1E1E' : '#FFFFFF';
+}
+
+function crearCajaVisual(el, tam) {
+    const caja = document.createElement('div');
+    caja.style.width = tam + 'px';
+    caja.style.height = tam + 'px';
+    caja.style.borderRadius = '26px';
+    caja.style.display = 'flex';
+    caja.style.alignItems = 'center';
+    caja.style.justifyContent = 'center';
+    caja.style.border = '6px solid rgba(255,255,255,0.85)';
+    caja.style.boxShadow = '0 10px 20px rgba(0,0,0,.15)';
+    caja.style.flexShrink = '0';
+    caja.style.fontWeight = 'bold';
+    caja.style.boxSizing = 'border-box';
+    caja.style.overflow = 'hidden';
+
+    if (el.esColor) {
+        caja.style.backgroundColor = el.valor;
+        caja.setAttribute('aria-label', el.nombre);
+    } else {
+        caja.style.backgroundColor = '#fff';
+        const esTextoCorto = /^[A-Za-z0-9]{1,2}$/.test(el.valor);
+        if (esTextoCorto) {
+            caja.style.color = '#E65100';
+            caja.style.fontSize = Math.round(tam * 0.45) + 'px';
+        } else {
+            caja.style.fontSize = Math.round(tam * 0.5) + 'px';
+        }
+        caja.innerText = el.valor;
+    }
+    return caja;
+}
+
+function crearCajaObjetoVisual(el, tam) {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.alignItems = 'center';
+    wrap.style.justifyContent = 'center';
+    wrap.style.gap = '12px';
+    wrap.style.padding = '8px';
+    wrap.style.width = '100%';
+    wrap.style.boxSizing = 'border-box';
+
+    const punto = document.createElement('div');
+    punto.style.width = '18px';
+    punto.style.height = '18px';
+    punto.style.borderRadius = '50%';
+    punto.style.background = el.colorBase || '#ccc';
+    punto.style.border = '3px solid rgba(255,255,255,.8)';
+    punto.style.boxShadow = '0 2px 6px rgba(0,0,0,.12)';
+
+    const emoji = document.createElement('div');
+    emoji.textContent = el.valor;
+    emoji.style.fontSize = Math.round(tam * 0.5) + 'px';
+    emoji.style.lineHeight = '1';
+
+    wrap.appendChild(punto);
+    wrap.appendChild(emoji);
+    return wrap;
+}
+
+function iniciarBloqueLeccion1(id) {
+    const est = estadoLeccion[id];
+    est.fase = 'aprendizaje';
+    est.toquesAprendizaje = {};
+    renderizarBloqueAprendizajeLeccion1(id);
+}
+
+function renderizarBloqueAprendizajeLeccion1(id) {
+    const est = estadoLeccion[id];
+    const data = LECCIONES_DATA[id];
+    const esColor = est.tipoBloque === 'color';
+    const elementos = esColor ? data.elementos : data.objetos;
+    const inicio = est.parteBloque === 1 ? 0 : 10;
+    const bloque = elementos.slice(inicio, inicio + 10);
+    const grid = document.getElementById('grid' + id);
+
+    const titulo = esColor ? 'Colores' : 'Objetos con color';
+    document.getElementById('ronda' + id).innerText = `${titulo} • Parte ${est.parteBloque} • Toca cada tarjeta 2 veces`;
+    document.getElementById('txt' + id).innerText = `🔊 Toca cada ${esColor ? 'color' : 'objeto'} dos veces para aprenderlo.`;
+    grid.className = 'tarjetas-matematicas';
+    grid.style.cssText = '';
+    grid.innerHTML = '';
+
+    bloque.forEach((el, indice) => {
+        const tarjeta = document.createElement('div');
+        const toques = est.toquesAprendizaje[indice] || 0;
+        tarjeta.className = `tarjeta-matematica ${toques >= 2 ? 'completada' : ''}`;
+        tarjeta.setAttribute('role', 'button');
+        tarjeta.tabIndex = 0;
+        tarjeta.appendChild(esColor ? crearMuestraColorLeccion1(el) : crearCajaObjetoVisual(el, 86));
+        const nombre = document.createElement('h3');
+        nombre.innerText = el.nombre;
+        tarjeta.appendChild(nombre);
+        const detalle = document.createElement('p');
+        detalle.innerText = esColor ? `Tocados: ${toques} de 2` : `Color: ${el.colorNombre} • Tocados: ${toques} de 2`;
+        tarjeta.appendChild(detalle);
+        const tocar = () => tocarElementoAprendizajeLeccion1(id, indice);
+        tarjeta.onclick = tocar;
+        tarjeta.onkeydown = evento => { if (evento.key === 'Enter' || evento.key === ' ') tocar(); };
+        grid.appendChild(tarjeta);
+    });
+
+}
+
+function crearMuestraColorLeccion1(el) {
+    const muestra = document.createElement('div');
+    muestra.className = 'muestra-color';
+    muestra.style.backgroundColor = el.valor;
+    return muestra;
+}
+
+function crearMuestraLetra(el) {
+    const muestra = document.createElement('div');
+    muestra.className = 'muestra-letra';
+    muestra.innerText = el.nombre.charAt(0).toUpperCase();
+    return muestra;
+}
+
+function tocarElementoAprendizajeLeccion1(id, indice) {
+    const est = estadoLeccion[id];
+    const data = LECCIONES_DATA[id];
+    const elementos = est.tipoBloque === 'color' ? data.elementos : data.objetos;
+    const inicio = est.parteBloque === 1 ? 0 : 10;
+    const el = elementos[inicio + indice];
+    const toques = est.toquesAprendizaje[indice] || 0;
+    if (!el || toques >= 2) return;
+
+    est.toquesAprendizaje[indice] = toques + 1;
+    const texto = est.tipoBloque === 'color'
+        ? `${el.nombre}. ${el.descripcion || ''}`
+        : `${el.nombre}. Es de color ${el.colorNombre}.`;
+    document.getElementById('ronda' + id).innerText = `${est.tipoBloque === 'color' ? 'Colores' : 'Objetos con color'} • Parte ${est.parteBloque} • ${toques + 1} de 2`;
+    document.getElementById('txt' + id).innerText = `🔊 ${texto}`;
+    hablar(texto);
+    renderizarBloqueAprendizajeLeccion1(id);
+
+    const completo = Object.keys(est.toquesAprendizaje).length === 10 && Object.values(est.toquesAprendizaje).every(valor => valor >= 2);
+    if (completo) {
+        document.getElementById('txt' + id).innerText = '🔊 ¡Muy bien! Ya aprendiste los 10. Ahora vamos a practicar.';
+        hablar('¡Muy bien! Ya aprendiste los 10. Ahora vamos a practicar.', () => iniciarPracticaBloque1(id));
+    }
+}
+
+function iniciarPracticaBloque1(id) {
+    const est = estadoLeccion[id];
+    const data = LECCIONES_DATA[id];
+    const elementos = est.tipoBloque === 'color' ? data.elementos : data.objetos;
+    const inicio = est.parteBloque === 1 ? 0 : 10;
+
+    est.fase = 'practica';
+    est.modo = est.tipoBloque === 'color' ? 'color' : 'objeto';
+    est.rondaPractica = 1;
+    est.aciertosPractica = 0;
+    est.colaPreguntas = mezclarLista(elementos.slice(inicio, inicio + 10));
+    generarPreguntaPractica(id);
+}
+
+function finalizarPreguntaLeccion1(id) {
+    const est = estadoLeccion[id];
+    const total = est.colaPreguntas.length;
+
+    if (est.aciertosPractica < total) {
+        hablar('Casi lo logras. Vamos a intentarlo de nuevo para ganar tu medalla.', () => {
+            setTimeout(() => iniciarPracticaBloque1(id), 900);
+        });
+        return;
+    }
+
+    const esUltimoBloque = est.tipoBloque === 'objeto' && est.parteBloque === 2;
+    const mensaje = esUltimoBloque
+        ? '¡Terminaste todos los colores y objetos!'
+        : `¡Terminaste la parte ${est.parteBloque}!`;
+    const bloqueCompletado = est.tipoBloque === 'color'
+        ? est.parteBloque
+        : est.parteBloque + 2;
+    guardarBloqueLeccion3_4(id, bloqueCompletado);
+
+    mostrarMedallaPantalla('Colores y objetos', `${mensaje} Aciertos: ${est.aciertosPractica} de ${total}.`, () => {
+        if (esUltimoBloque) {
+            cerrarLeccion(id);
+            return;
+        }
+
+        if (est.tipoBloque === 'color' && est.parteBloque === 1) {
+            est.parteBloque = 2;
+            est.seccionBloque = 2;
+        } else if (est.tipoBloque === 'color') {
+            est.tipoBloque = 'objeto';
+            est.parteBloque = 1;
+            est.seccionBloque = 3;
+        } else {
+            est.parteBloque = 2;
+            est.seccionBloque = 4;
+        }
+        est.repeticionAprendizaje = 1;
+        est.indiceSecuencia = 0;
+        iniciarBloqueLeccion1(id);
+    }, 10);
+}
+
+function iniciarBloqueLeccionGeneral(id) {
+    const est = estadoLeccion[id];
+    const rango = obtenerRangoBloqueGeneral(id, est);
+    est.inicioBloque = rango.inicio + 1;
+    est.finBloque = rango.fin;
+    est.tamanoBloque = rango.fin - rango.inicio;
+    est.fase = 'aprendizaje';
+    est.toquesAprendizaje = {};
+    renderizarBloqueAprendizajeGeneral(id);
+}
+
+function obtenerRangoBloqueGeneral(id, est) {
+    if (id === 9) {
+        const rangos = [{ inicio: 0, fin: 7 }, { inicio: 7, fin: 13 }, { inicio: 13, fin: 20 }];
+        return rangos[est.parteBloque - 1] || rangos[0];
+    }
+    const tamano = est.tamanoBloque || 10;
+    const inicio = (est.parteBloque - 1) * tamano;
+    return { inicio, fin: inicio + tamano };
+}
+
+function renderizarBloqueAprendizajeGeneral(id) {
+    const est = estadoLeccion[id];
+    const data = LECCIONES_DATA[id];
+    const rango = obtenerRangoBloqueGeneral(id, est);
+    const bloque = (data.elementos || []).slice(rango.inicio, rango.fin);
+    const grid = document.getElementById('grid' + id);
+
+    const nombreBloque = id === 6
+        ? (est.parteBloque === 1 ? 'Trivias' : 'Rompecabezas')
+        : id === 9
+            ? (est.parteBloque === 1 ? 'Objetos de la escuela' : est.parteBloque === 2 ? 'Objetos personales' : 'Objetos de la casa')
+            : data.nombreMateria;
+    document.getElementById('ronda' + id).innerText = `${nombreBloque} • ${est.inicioBloque} al ${est.finBloque} • Toca cada tarjeta 2 veces`;
+    document.getElementById('txt' + id).innerText = `🔊 Toca cada elemento de ${nombreBloque.toLowerCase()} dos veces para aprenderlo.`;
+
+    grid.className = 'tarjetas-matematicas';
+    grid.style.cssText = '';
+    grid.innerHTML = '';
+    bloque.forEach((elemento, indice) => {
+        const tarjeta = document.createElement('div');
+        const toques = est.toquesAprendizaje[indice] || 0;
+        tarjeta.className = `tarjeta-matematica ${toques >= 2 ? 'completada' : ''}`;
+        tarjeta.setAttribute('role', 'button');
+        tarjeta.tabIndex = 0;
+        tarjeta.appendChild(id === 3 ? crearMuestraLetra(elemento) : crearCajaVisual(elemento, 86));
+        const nombre = document.createElement('h3');
+        nombre.innerText = elemento.nombre;
+        tarjeta.appendChild(nombre);
+        const detalle = document.createElement('p');
+        detalle.innerText = elemento.sonido
+            ? `Hace: ${elemento.sonido} • Tocados: ${toques} de 2`
+            : (elemento.descripcion || `Tocados: ${toques} de 2`);
+        if (elemento.descripcion && !elemento.sonido) detalle.innerText += ` Tocados: ${toques} de 2`;
+        tarjeta.appendChild(detalle);
+        const tocar = () => tocarElementoAprendizajeGeneral(id, indice);
+        tarjeta.onclick = tocar;
+        tarjeta.onkeydown = evento => { if (evento.key === 'Enter' || evento.key === ' ') tocar(); };
+        grid.appendChild(tarjeta);
+    });
+
+}
+
+function tocarElementoAprendizajeGeneral(id, indice) {
+    const est = estadoLeccion[id];
+    const data = LECCIONES_DATA[id];
+    const rango = obtenerRangoBloqueGeneral(id, est);
+    const tamanoBloque = rango.fin - rango.inicio;
+    const el = (data.elementos || [])[rango.inicio + indice];
+    const toques = est.toquesAprendizaje[indice] || 0;
+    if (!el || toques >= 2) return;
+
+    est.toquesAprendizaje[indice] = toques + 1;
+    document.getElementById('ronda' + id).innerText = `${data.nombreMateria} • ${est.inicioBloque} al ${est.finBloque} • Elemento ${indice + 1} de ${tamanoBloque} • Toque ${toques + 1} de 2`;
+    const textoElemento = id === 8
+        ? `Escucha el sonido de ${el.nombre.toLowerCase()}.`
+        : (el.descripcion || el.nombre);
+    renderizarBloqueAprendizajeGeneral(id);
+    document.getElementById('txt' + id).innerText = `🔊 ${textoElemento} Toca otra vez para repetirlo.`;
+
+    const completo = Object.keys(est.toquesAprendizaje).length === tamanoBloque && Object.values(est.toquesAprendizaje).every(valor => valor >= 2);
+    let mensajeFinal = '';
+    if (completo) {
+        const nombreBloque = id === 9
+            ? (est.parteBloque === 1 ? 'objetos de la escuela' : est.parteBloque === 2 ? 'objetos personales' : 'objetos de la casa')
+            : `elementos de ${data.nombreMateria}`;
+        mensajeFinal = id === 4
+            ? `¡Muy bien! Ya aprendiste los números del ${est.inicioBloque} al ${est.finBloque}. Ahora vamos a practicar.`
+            : id === 9
+                ? `¡Muy bien! Ya aprendiste ${nombreBloque}. Ahora vamos a practicar.`
+                : `¡Muy bien! Ya aprendiste estos 10 ${nombreBloque}. Ahora vamos a practicar.`;
+        document.getElementById('txt' + id).innerText = `🔊 ${mensajeFinal}`;
+    }
+
+    const continuarConPractica = completo
+        ? () => hablar(mensajeFinal, () => iniciarPracticaGeneral(id))
+        : null;
+    if (id === 8) {
+        reproducirSonidoAnimal(el, () => {
+            hablar(`¡Muy bien! Este es el sonido de ${el.nombre.toLowerCase()}.`, continuarConPractica);
+        });
+    } else {
+        hablar(textoElemento, continuarConPractica);
+    }
+}
+
+function iniciarPracticaGeneral(id) {
+    const est = estadoLeccion[id];
+    const data = LECCIONES_DATA[id];
+    const rango = obtenerRangoBloqueGeneral(id, est);
+    est.fase = 'practica';
+    est.modo = 'general';
+    est.rondaPractica = 1;
+    est.aciertosPractica = 0;
+    est.colaPreguntas = mezclarLista((data.elementos || []).slice(rango.inicio, rango.fin));
+    generarPreguntaPractica(id);
+}
+
+function finalizarBloqueGeneral(id) {
+    const est = estadoLeccion[id];
+    const data = LECCIONES_DATA[id];
+    const total = est.colaPreguntas.length;
+
+    if (est.aciertosPractica < total) {
+        hablar('Vamos a intentarlo otra vez para completar los 10 elementos.', () => {
+            setTimeout(() => iniciarPracticaGeneral(id), 900);
+        });
+        return;
+    }
+
+    const ultimoBloque = est.parteBloque === est.totalBloques;
+    const mensaje = ultimoBloque
+        ? `¡Terminaste ${data.nombreMateria}!`
+        : `¡Terminaste la parte ${est.parteBloque} de ${data.nombreMateria}!`;
+    guardarBloqueLeccion3_4(id, est.parteBloque);
+    mostrarMedallaPantalla(data.nombreMateria, `${mensaje} Aciertos: ${est.aciertosPractica} de ${total}.`, () => {
+        if (ultimoBloque) {
+            cerrarLeccion(id);
+            return;
+        }
+        est.parteBloque += 1;
+        est.seccionBloque = est.parteBloque;
+        est.repeticionAprendizaje = 1;
+        est.indiceSecuencia = 0;
+        iniciarBloqueLeccionGeneral(id);
+    }, 10);
+}
+
+function iniciarJuegoLeccion6(id) {
+    const est = estadoLeccion[id];
+    est.faseJuego6 = 'Colores';
+    est.indiceJuego6 = 0;
+    est.aciertosJuego6 = 0;
+    mostrarPreguntaJuego6(id);
+}
+
+function mostrarPreguntaJuego6(id) {
+    const est = estadoLeccion[id];
+    const grupos = ['Colores', 'Ciencias Naturales', 'Números'];
+    const tipo = est.faseJuego6;
+    const juegos = LECCIONES_DATA[6].elementos.filter(juego => juego.grupo === tipo);
+    const juego = juegos[est.indiceJuego6];
+    const grid = document.getElementById('grid' + id);
+
+    if (!juego) {
+        const indiceGrupo = grupos.indexOf(est.faseJuego6);
+        guardarBloqueLeccion3_4(id, indiceGrupo + 1);
+        mostrarMedallaPantalla('Trivias', `Completaste las ${juegos.length} preguntas de ${est.faseJuego6}. Aciertos: ${est.aciertosJuego6} de ${juegos.length}.`, () => {
+            if (indiceGrupo < grupos.length - 1) {
+                est.faseJuego6 = grupos[indiceGrupo + 1];
+                est.indiceJuego6 = 0;
+                est.aciertosJuego6 = 0;
+                mostrarPreguntaJuego6(id);
+            } else {
+                cerrarLeccion(id);
+            }
+        }, 10);
+        return;
+    }
+
+    document.getElementById('ronda' + id).innerText = `Trivia • ${est.faseJuego6} • Pregunta ${est.indiceJuego6 + 1} de ${juegos.length}`;
+    document.getElementById('txt' + id).innerText = `🔊 ${juego.pregunta}`;
+    grid.className = 'grid-opciones grid-5';
+    grid.style.cssText = '';
+    grid.innerHTML = '';
+
+    const tarjetaPregunta = document.createElement('div');
+    tarjetaPregunta.className = 'tarjeta-matematica pregunta-trivia';
+    const tema = document.createElement('div');
+    tema.className = 'tema-trivia';
+    tema.innerText = juego.tema;
+    tarjetaPregunta.appendChild(tema);
+    tarjetaPregunta.style.gridColumn = '1 / -1';
+    tarjetaPregunta.appendChild(crearCajaVisual({ valor: juego.valor, esColor: false }, 100));
+    const textoPregunta = document.createElement('h3');
+    textoPregunta.innerText = juego.pregunta;
+    tarjetaPregunta.appendChild(textoPregunta);
+    grid.appendChild(tarjetaPregunta);
+
+    const coloresTrivia = {
+        Rojo: '#E53935',
+        Azul: '#1E88E5',
+        Verde: '#43A047',
+        Morado: '#8E44AD',
+        Naranja: '#FB8C00',
+        Amarillo: '#FDD835',
+        Violeta: '#7E57C2',
+        Gris: '#757575',
+        Celeste: '#4FC3F7',
+        Blanco: '#FFFFFF',
+        Negro: '#212121',
+        Rosa: '#F06292',
+        'Caf\u00e9': '#795548'
+    };
+    juego.opciones.forEach(opcion => {
+        const btn = document.createElement('div');
+        btn.className = 'tarjeta-opcion';
+        const esColor = juego.grupo === 'Colores';
+        btn.appendChild(crearCajaVisual({
+            valor: esColor ? (coloresTrivia[opcion] || '#CCCCCC') : opcion,
+            nombre: opcion,
+            esColor
+        }, 82));
+        const etiqueta = document.createElement('div');
+        etiqueta.className = 'label-item';
+        etiqueta.innerText = opcion;
+        btn.appendChild(etiqueta);
+        btn.onclick = () => responderJuego6(id, opcion, juego, btn);
+        grid.appendChild(btn);
+    });
+
+    setTimeout(() => hablar(`Escucha con atención. ${juego.pregunta}`), 350);
+}
+
+function responderJuego6(id, respuesta, juego, boton) {
+    const est = estadoLeccion[id];
+    const botones = document.querySelectorAll('#grid' + id + ' .tarjeta-opcion');
+    botones.forEach(btn => btn.style.pointerEvents = 'none');
+
+    if (respuesta === juego.correcta) {
+        boton.classList.add('acierto');
+        est.aciertosJuego6 += 1;
+        hablar(LECCIONES_DATA[6].voz.acierto, () => {
+            est.indiceJuego6 += 1;
+            setTimeout(() => mostrarPreguntaJuego6(id), 700);
+        });
+        return;
+    }
+
+    boton.classList.add('fallo');
+    hablar(LECCIONES_DATA[6].voz.fallo, () => {
+        botones.forEach(btn => btn.style.pointerEvents = 'auto');
+        boton.classList.remove('fallo');
+    });
+}
+
+function mostrarSecuenciaElementos(id) {
+    if (id === 1) {
+        iniciarBloqueLeccion1(id);
+        return;
+    }
+    iniciarBloqueLeccionGeneral(id);
+}
+
+function generarPreguntaPractica(id) {
+    const data = LECCIONES_DATA[id];
+    const est = estadoLeccion[id];
+    const selectorGrid = 'grid' + id;
+    const grid = document.getElementById(selectorGrid);
+    const objetivo = est.colaPreguntas[est.rondaPractica - 1];
+    est.objetivoActual = objetivo;
+
+    if (id !== 1) {
+        const rango = obtenerRangoBloqueGeneral(id, est);
+        const tamanoBloque = rango.fin - rango.inicio;
+        const elementosBloque = (data.elementos || []).slice(rango.inicio, rango.fin);
+        const distractores = mezclarLista(elementosBloque.filter(e => e.id !== objetivo.id)).slice(0, 3);
+        const opciones = mezclarLista([objetivo, ...distractores]);
+        document.getElementById('ronda' + id).innerText = `${data.nombreMateria} • ${est.inicioBloque} al ${est.finBloque} • Pregunta ${est.rondaPractica} de ${tamanoBloque}`;
+        const txtPregunta = id === 8
+            ? '¿Qué animal escuchaste?'
+            : `${data.instruccionEvaluacion || 'Toca la opción correcta'}${objetivo.nombre}`;
+        document.getElementById('txt' + id).innerText = `🎧 ${txtPregunta}`;
+        grid.style.cssText = '';
+        grid.className = 'grid-opciones grid-5';
+        grid.innerHTML = '';
+        opciones.forEach(el => {
+            const btn = document.createElement('div');
+            btn.className = 'tarjeta-opcion';
+            btn.appendChild(id === 3 ? crearMuestraLetra(el) : crearCajaVisual(el, 86));
+            const etiqueta = document.createElement('div');
+            etiqueta.className = 'label-item';
+            etiqueta.innerText = el.nombre;
+            btn.appendChild(etiqueta);
+            btn.onclick = () => {
+                evaluarRespuestaPractica(id, el, btn);
+            };
+            grid.appendChild(btn);
+        });
+        setTimeout(() => {
+            if (id === 8) {
+                reproducirSonidoAnimal(objetivo, () => hablar(txtPregunta));
+            } else {
+                hablar(`Escucha con atención. ${txtPregunta}`);
+            }
+        }, 350);
+        return;
+    }
+
+    if (est.modo === 'color') {
+        const inicioBloque = id === 1 && estadoLeccion[id].parteBloque === 2 ? 10 : 0;
+        const elementosBloque = id === 1 ? (data.elementos || []).slice(inicioBloque, inicioBloque + 10) : (data.elementos || []);
+        const distractores = mezclarLista(elementosBloque.filter(e => e.id !== objetivo.id)).slice(0, 3);
+        const opciones = mezclarLista([objetivo, ...distractores]);
+        document.getElementById('ronda' + id).innerText = `Prueba de colores • Parte ${est.practicaActual} • Pregunta ${est.rondaPractica} de ${est.colaPreguntas.length}`;
+        const txtPregunta = `Toca el color: ${objetivo.nombre}`;
+        document.getElementById('txt' + id).innerText = `🎧 Escucha: ${txtPregunta}`;
+
+        grid.style.cssText = '';
+        grid.className = 'grid-opciones grid-5';
+        grid.innerHTML = '';
+
+        opciones.forEach(el => {
+            const btn = document.createElement('div');
+            btn.className = 'tarjeta-opcion';
+            btn.style.minHeight = '150px';
+            btn.appendChild(crearCajaVisual(el, 110));
+            const etiqueta = document.createElement('div');
+            etiqueta.className = 'label-item';
+            etiqueta.style.marginTop = '4px';
+            etiqueta.innerText = el.nombre;
+            btn.appendChild(etiqueta);
+            btn.onclick = () => {
+                evaluarRespuestaPractica(id, el, btn);
+            };
+            grid.appendChild(btn);
+        });
+
+        setTimeout(() => hablar(`Escucha con atención. ${txtPregunta}`), 350);
+        return;
+    }
+
+    const inicioBloque = id === 1 && estadoLeccion[id].parteBloque === 2 ? 10 : 0;
+    const objetosBloque = id === 1 ? (data.objetos || []).slice(inicioBloque, inicioBloque + 10) : (data.objetos || []);
+    const distractores = mezclarLista(objetosBloque.filter(e => e.id !== objetivo.id)).slice(0, 3);
+    const opciones = mezclarLista([objetivo, ...distractores]);
+    document.getElementById('ronda' + id).innerText = `Objetos con color • Parte ${est.practicaActual} • Pregunta ${est.rondaPractica} de ${est.colaPreguntas.length}`;
+    const txtPregunta = `Busca el objeto de color: ${objetivo.colorNombre}`;
+    document.getElementById('txt' + id).innerText = `🎧 Escucha: ${txtPregunta}`;
+
+    grid.style.cssText = '';
+    grid.className = 'grid-opciones grid-5';
+    grid.innerHTML = '';
+
+    opciones.forEach(el => {
+        const btn = document.createElement('div');
+        btn.className = 'tarjeta-opcion';
+        btn.style.minHeight = '150px';
+        const visual = document.createElement('div');
+        visual.style.display = 'flex';
+        visual.style.alignItems = 'center';
+        visual.style.justifyContent = 'center';
+        visual.style.gap = '10px';
+        visual.style.width = '100%';
+
+        const punto = document.createElement('div');
+        punto.style.width = '18px';
+        punto.style.height = '18px';
+        punto.style.borderRadius = '50%';
+        punto.style.background = el.colorBase || '#ccc';
+        punto.style.border = '3px solid rgba(255,255,255,.8)';
+
+        const emoji = document.createElement('div');
+        emoji.textContent = el.valor;
+        emoji.style.fontSize = '3rem';
+        emoji.style.lineHeight = '1';
+
+        visual.appendChild(punto);
+        visual.appendChild(emoji);
+        btn.appendChild(visual);
+
+        const etiqueta = document.createElement('div');
+        etiqueta.className = 'label-item';
+        etiqueta.style.marginTop = '4px';
+        etiqueta.innerText = el.nombre;
+        btn.appendChild(etiqueta);
+
+        btn.onclick = () => {
+            evaluarRespuestaPractica(id, el, btn);
+        };
+        grid.appendChild(btn);
+    });
+
+    setTimeout(() => hablar(`Escucha con atención. ${txtPregunta}`), 350);
+}
+
+function evaluarRespuestaPractica(id, elegido, btnElegido) {
+    const data = LECCIONES_DATA[id];
+    const est = estadoLeccion[id];
+    const grid = document.getElementById('grid' + id);
+    const botones = grid.querySelectorAll('.tarjeta-opcion');
+    botones.forEach(b => b.style.pointerEvents = 'none');
+
+    if (elegido.id === est.objetivoActual.id) {
+        btnElegido.classList.add('acierto');
+        est.aciertosPractica += 1;
+        hablar(data.voz.acierto);
+
+        setTimeout(() => {
+            const totalPreguntas = est.colaPreguntas.length;
+            if (est.rondaPractica < totalPreguntas) {
+                est.rondaPractica += 1;
+                generarPreguntaPractica(id);
+                return;
+            }
+
+            if (id === 1) {
+                finalizarPreguntaLeccion1(id);
+                return;
+            }
+
+            if (id !== 1) {
+                finalizarBloqueGeneral(id);
+                return;
+            }
+        }, 900);
+    } else {
+        btnElegido.classList.add('fallo');
+        hablar(data.voz.fallo);
+        setTimeout(() => {
+            btnElegido.classList.remove('fallo');
+            botones.forEach(b => b.style.pointerEvents = 'auto');
+        }, 700);
+    }
+}
+
+function iniciarLeccion(id) {
+    leccionActualId = id;
+    estadoLeccion[id] = {
+        fase: 'colores_intro',
+        indiceSecuencia: 0,
+        seccionActual: 0,
+        grupoA: [], grupoB: [],
+        practicaActual: 1, rondaPractica: 1, aciertosPractica: 0,
+        colaPreguntas: [], objetivoActual: null,
+        modo: 'color',
+        tipoBloque: id === 1 ? 'color' : null,
+        parteBloque: 1,
+        seccionBloque: 1,
+        repeticionAprendizaje: 1,
+        tamanoBloque: id === 4 ? 5 : 10,
+        totalBloques: id === 4 ? 4 : id === 9 ? 3 : 2,
+        inicioBloque: id === 4 ? 1 : 1,
+        finBloque: id === 4 ? 5 : 10
+    };
+
+    const data = LECCIONES_DATA[id];
+
+    document.getElementById('leccion' + id).style.display = 'flex';
+    if (id === 6) {
+        iniciarJuegoLeccion6(id);
+        return;
+    }
+    document.getElementById('ronda' + id).innerText = '🎧 Guía de voz';
+    document.getElementById('txt' + id).innerText = `🔊 ${data.voz.intro}`;
+
+    hablar(data.voz.intro, () => {
+        setTimeout(() => mostrarSecuenciaElementos(id), 700);
+    });
+}
+
+function cerrarLeccion(id) {
+    solicitudVozActual++;
+    window.speechSynthesis && window.speechSynthesis.cancel();
+    document.getElementById('leccion' + id).style.display = 'none';
+    leccionActualId = null;
+}
+
+function mostrarMedallaPantalla(materia, textoExtra = '', accion = null, segundos = 15) {
+    accionPosteriorMedalla = accion;
+    document.getElementById('medallaMateria').innerText = materia;
+    document.getElementById('medallaCorrectas').innerText = textoExtra || '¡Lo lograste!';
+    document.getElementById('pantallaMedalla').style.display = 'flex';
+    const boton = document.querySelector('#pantallaMedalla .btn-regresar');
+    if (boton) {
+        boton.onclick = () => {
+            clearTimeout(window.medallaTimer);
+            document.getElementById('pantallaMedalla').style.display = 'none';
+            if (typeof accionPosteriorMedalla === 'function') {
+                accionPosteriorMedalla();
+            } else {
+                leccionActualId = null;
+            }
+        };
+    }
+    hablar(textoExtra || '¡Felicidades! ¡Ganaste una medalla!');
+
+    clearTimeout(window.medallaTimer);
+    window.medallaTimer = setTimeout(() => {
+        document.getElementById('pantallaMedalla').style.display = 'none';
+        if (typeof accionPosteriorMedalla === 'function') {
+            accionPosteriorMedalla();
+        } else {
+            leccionActualId = null;
+        }
+    }, segundos * 1000);
+}
+
+function cerrarMedalla() {
+    document.getElementById('pantallaMedalla').style.display = 'none';
+    if (typeof accionPosteriorMedalla === 'function') {
+        accionPosteriorMedalla();
+        accionPosteriorMedalla = null;
+        return;
+    }
+    leccionActualId = null;
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('abrir') === '4') {
+        if (typeof iniciarLeccion === 'function') {
+            iniciarLeccion(4);
+        }
+    }
+
+    const checkNarrador = document.getElementById('checkNarrador');
+    if (checkNarrador) {
+        checkNarrador.checked = localStorage.getItem('pasitos_narrador') !== 'false';
+        checkNarrador.addEventListener('change', (e) => {
+            localStorage.setItem('pasitos_narrador', e.target.checked);
+        });
+    }
+
+    const checkMusica = document.getElementById('checkMusica');
+    if (checkMusica) {
+        checkMusica.checked = localStorage.getItem('pasitos_musica') !== 'false';
+        checkMusica.addEventListener('change', (e) => {
+            localStorage.setItem('pasitos_musica', e.target.checked);
+        });
+    }
+});
+// ============================================================
+// CONTROL DE REPRODUCCIÓN DE MÚSICA DE FONDO
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+    const audioFondo = document.getElementById('audioFondo');
+    if (!audioFondo) return;
+
+    audioFondo.volume = 0.3; // Volumen moderado para no competir con el narrador
+
+    // Leer estado de localStorage (por defecto true si no se ha configurado)
+    let musicaActiva = localStorage.getItem('pasitos_musica') !== 'false';
+
+    if (musicaActiva) {
+        audioFondo.play().catch(() => {
+            // Permitir autoplay tras la primera interacción del usuario si el navegador lo bloquea
+            document.addEventListener('click', function iniciarAudioAutoplay() {
+                if (localStorage.getItem('pasitos_musica') !== 'false') {
+                    audioFondo.play();
+                }
+                document.removeEventListener('click', iniciarAudioAutoplay);
+            }, { once: true });
+        });
+    }
+
+    // Sincronizar cambios en tiempo real si el usuario manipula el switch en Ajustes
+    const checkMusica = document.getElementById('checkMusica');
+    if (checkMusica) {
+        checkMusica.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                audioFondo.play();
+            } else {
+                audioFondo.pause();
+            }
+        });
+    }
+});
+</script>
+
+<!-- Reproductor de música de fondo global -->
+<audio id="audioFondo" loop preload="auto">
+    <source src="{% static 'core/audio/musica_fondo.mp3' %}" type="audio/mp3">
+</audio>
+
+</body>
+</html>

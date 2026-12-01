@@ -1,0 +1,35 @@
+** CREACION DE LA APLICACION **
+1. Django
+2. Python
+3. JavaScrip
+4. HTML
+5. CSS
+
+-La aplicación se trabajara desde visual.
+_____________________________________________________________________
+* A continuación se hiran documentando pasos para la creación de este
+1. Abrir la terminal de visual y colocar --> pip install django mysqlclient
+
+2. ejecutar --> django-admin startproject pasitos_project = Esto para crear el projecto Django
+
+3. Ejecutar migraciones para crear la tabla en MySQL
+python manage.py makemigrations
+python manage.py migrate
+
+4. comando para ejecutar el proyecto --> python manage.py runserver esto corre el servidor de django
+
+
+
+
+
+
+
+
+dato por si las dudas
+por si se necesita activar el entorno virtual (que en mi caso asi lo hice) ejecutar: venv\Scripts\activate
+pero primero hacer un: ---> cd ruta/de/tu/carpeta/proyecto (por ejemplo si se descomprime y abre la carpeta en escritorio ---> cd App\pasitos_project )
+luego estando en la carpeta correcta ejecutar en terminal: venv\Scripts\activate
+luego Abre el archivo settings.py (ubicado dentro de la carpeta principal del proyecto pasitos_project)
+Busca la sección de DATABASES y asegúrate de que el nombre de la base de datos (NAME), 
+usuario (USER) y contraseña (PASSWORD) coincidan exactamente con tu entorno de MySQL o phpMyAdmin.
+y por ultimo para encender es con: -----> python manage.py runserver
