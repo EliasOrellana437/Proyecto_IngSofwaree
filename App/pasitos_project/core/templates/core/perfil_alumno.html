@@ -717,6 +717,60 @@
   🎬 Tutorial control parental
 </button>
 
+<div id="tutorialLeccionDiaModal" class="pasitos-tutorial-modal" role="dialog" aria-modal="true" hidden>
+  <div class="pasitos-tutorial-card">
+    <div class="pasitos-tutorial-header">
+      <span>Guía de lección del día</span>
+      <button type="button" id="btnSaltarTutorialLeccionDia" class="pasitos-tutorial-skip">Saltar video</button>
+    </div>
+    <video
+      id="videoTutorialLeccionDia"
+      class="pasitos-tutorial-video"
+      src="{% static 'core/videos/LeccionDelDia.mp4' %}"
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+  </div>
+</div>
+
+<button
+  type="button"
+  id="pestanaTutorialLeccionDia"
+  class="pasitos-tutorial-tab"
+  aria-label="Ver tutorial de lección del día"
+  hidden
+>
+  🎬 Tutorial lección del día
+</button>
+
+<div id="tutorialAjustesModal" class="pasitos-tutorial-modal" role="dialog" aria-modal="true" hidden>
+  <div class="pasitos-tutorial-card">
+    <div class="pasitos-tutorial-header">
+      <span>Guía de ajustes y audio</span>
+      <button type="button" id="btnSaltarTutorialAjustes" class="pasitos-tutorial-skip">Saltar video</button>
+    </div>
+    <video
+      id="videoTutorialAjustes"
+      class="pasitos-tutorial-video"
+      src="{% static 'core/videos/AjustesAudio.mp4' %}"
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+  </div>
+</div>
+
+<button
+  type="button"
+  id="pestanaTutorialAjustes"
+  class="pasitos-tutorial-tab"
+  aria-label="Ver tutorial de ajustes y audio"
+  hidden
+>
+  🎬 Tutorial ajustes
+</button>
+
 <!-- Reproductor de música de fondo global -->
     <audio id="audioFondo" loop preload="auto">
         <source src="{% static 'core/audio/musica_fondo.mp3' %}" type="audio/mp3">
@@ -976,6 +1030,118 @@ const ES_PERFIL_MAYOR = '{{ es_perfil_mayor|yesno:"true,false" }}' === 'true';
         abrirModalCP(true);
       } else {
         pasarAPestanaCP(false);
+      }
+    }
+  });
+})();
+
+(function () {
+  const CLAVE_TUTORIAL_LD = "pasitos_visto_leccion_dia_3_4";
+  const modal = document.getElementById("tutorialLeccionDiaModal");
+  const video = document.getElementById("videoTutorialLeccionDia");
+  const btnSaltar = document.getElementById("btnSaltarTutorialLeccionDia");
+  const pestana = document.getElementById("pestanaTutorialLeccionDia");
+
+  if (!modal || !video || !btnSaltar || !pestana) return;
+
+  video.muted = true;
+
+  function abrirModalLD(reproducir) {
+    pestana.hidden = true;
+    modal.hidden = false;
+    if (reproducir) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
+  }
+
+  function pasarAPestanaLD(marcarVisto) {
+    video.pause();
+    modal.hidden = true;
+    pestana.hidden = false;
+    if (marcarVisto) {
+      localStorage.setItem(CLAVE_TUTORIAL_LD, "1");
+    }
+  }
+
+  btnSaltar.addEventListener("click", function () {
+    pasarAPestanaLD(true);
+  });
+
+  pestana.addEventListener("click", function () {
+    abrirModalLD(true);
+  });
+
+  video.addEventListener("ended", function () {
+    pasarAPestanaLD(true);
+  });
+
+  document.addEventListener("click", function (event) {
+    const disparo = event.target.closest("button, a, div, li");
+    if (!disparo || disparo === pestana || pestana.contains(disparo)) return;
+
+    const texto = (disparo.textContent || "").toLowerCase();
+    if (texto.includes("lección del día")) {
+      if (localStorage.getItem(CLAVE_TUTORIAL_LD) !== "1") {
+        abrirModalLD(true);
+      } else {
+        pasarAPestanaLD(false);
+      }
+    }
+  });
+})();
+
+(function () {
+  const CLAVE_TUTORIAL_AJUSTES = "pasitos_visto_ajustes_3_4";
+  const modal = document.getElementById("tutorialAjustesModal");
+  const video = document.getElementById("videoTutorialAjustes");
+  const btnSaltar = document.getElementById("btnSaltarTutorialAjustes");
+  const pestana = document.getElementById("pestanaTutorialAjustes");
+
+  if (!modal || !video || !btnSaltar || !pestana) return;
+
+  video.muted = true;
+
+  function abrirModalAjustes(reproducir) {
+    pestana.hidden = true;
+    modal.hidden = false;
+    if (reproducir) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
+  }
+
+  function pasarAPestanaAjustes(marcarVisto) {
+    video.pause();
+    modal.hidden = true;
+    pestana.hidden = false;
+    if (marcarVisto) {
+      localStorage.setItem(CLAVE_TUTORIAL_AJUSTES, "1");
+    }
+  }
+
+  btnSaltar.addEventListener("click", function () {
+    pasarAPestanaAjustes(true);
+  });
+
+  pestana.addEventListener("click", function () {
+    abrirModalAjustes(true);
+  });
+
+  video.addEventListener("ended", function () {
+    pasarAPestanaAjustes(true);
+  });
+
+  document.addEventListener("click", function (event) {
+    const disparo = event.target.closest("button, a, div, li");
+    if (!disparo || disparo === pestana || pestana.contains(disparo)) return;
+
+    const texto = (disparo.textContent || "").toLowerCase();
+    if (texto.includes("ajustes")) {
+      if (localStorage.getItem(CLAVE_TUTORIAL_AJUSTES) !== "1") {
+        abrirModalAjustes(true);
+      } else {
+        pasarAPestanaAjustes(false);
       }
     }
   });

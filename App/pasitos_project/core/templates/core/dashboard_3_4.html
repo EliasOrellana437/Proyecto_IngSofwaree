@@ -677,6 +677,33 @@
   🎬 Tutorial menú
 </button>
 
+<div id="tutorialProgresoModal" class="pasitos-tutorial-modal" role="dialog" aria-modal="true" hidden>
+  <div class="pasitos-tutorial-card">
+    <div class="pasitos-tutorial-header">
+      <span>Guía de mi progreso</span>
+      <button type="button" id="btnSaltarTutorialProgreso" class="pasitos-tutorial-skip">Saltar video</button>
+    </div>
+    <video
+      id="videoTutorialProgreso"
+      class="pasitos-tutorial-video"
+      src="{% static 'core/videos/MenuProgreso.mp4' %}"
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+  </div>
+</div>
+
+<button
+  type="button"
+  id="pestanaTutorialProgreso"
+  class="pasitos-tutorial-tab"
+  aria-label="Ver tutorial de mi progreso"
+  hidden
+>
+  🎬 Tutorial progreso
+</button>
+
 <div class="huellas h1">👣</div><div class="huellas h2">👣</div><div class="huellas h3">👣</div>
 <div class="huellas h4">👣</div><div class="huellas h5">👣</div><div class="huellas h6">👣</div>
 <div class="huellas h7">👣</div><div class="huellas h8">👣</div><div class="huellas h9">👣</div>
@@ -2153,6 +2180,76 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+(function () {
+  const CLAVE_TUTORIAL_PROGRESO = "pasitos_visto_menu_progreso_3_4";
+  const modal = document.getElementById("tutorialProgresoModal");
+  const video = document.getElementById("videoTutorialProgreso");
+  const btnSaltar = document.getElementById("btnSaltarTutorialProgreso");
+  const pestana = document.getElementById("pestanaTutorialProgreso");
+
+  if (!modal || !video || !btnSaltar || !pestana) return;
+
+  video.muted = true;
+
+  function abrirModalProgreso(reproducir) {
+    pestana.hidden = true;
+    modal.hidden = false;
+    if (reproducir) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
+  }
+
+  function pasarAPestanaProgreso(marcarVisto) {
+    video.pause();
+    modal.hidden = true;
+    pestana.hidden = false;
+    if (marcarVisto) {
+      localStorage.setItem(CLAVE_TUTORIAL_PROGRESO, "1");
+    }
+  }
+
+  function manejarAperturaProgreso() {
+    if (localStorage.getItem(CLAVE_TUTORIAL_PROGRESO) !== "1") {
+      abrirModalProgreso(true);
+    } else {
+      pasarAPestanaProgreso(false);
+    }
+  }
+
+  btnSaltar.addEventListener("click", function () {
+    pasarAPestanaProgreso(true);
+  });
+
+  pestana.addEventListener("click", function () {
+    abrirModalProgreso(true);
+  });
+
+  video.addEventListener("ended", function () {
+    pasarAPestanaProgreso(true);
+  });
+
+  if (typeof window.abrirMisMedallas === "function") {
+    const abrirMisMedallasOriginal = window.abrirMisMedallas;
+    window.abrirMisMedallas = function () {
+      const resultado = abrirMisMedallasOriginal.apply(this, arguments);
+      manejarAperturaProgreso();
+      return resultado;
+    };
+  }
+
+  document.addEventListener("click", function (event) {
+    const disparo = event.target.closest("button, a, div, li");
+    if (!disparo || disparo === pestana || pestana.contains(disparo)) return;
+
+    const texto = (disparo.textContent || "").toLowerCase();
+    if (texto.includes("mi progreso")) {
+      manejarAperturaProgreso();
+    }
+  });
+})();
+
 </script>
 
 <!-- Reproductor de música de fondo global -->
