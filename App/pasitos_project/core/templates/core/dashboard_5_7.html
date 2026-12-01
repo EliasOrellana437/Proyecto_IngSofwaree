@@ -281,6 +281,76 @@
         .bloqueo-tiempo-card h2 { margin: 0 0 12px; color: #7a4f00; }
         .bloqueo-tiempo-card p { margin: 0 0 22px; color: #5a3d0f; font-weight: 700; line-height: 1.5; }
         .bloqueo-tiempo-card a { display: inline-block; padding: 13px 20px; border-radius: 14px; background: #7E57C2; color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 #4527A0; }
+    
+         .pasitos-tutorial-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.pasitos-tutorial-modal[hidden],
+.pasitos-tutorial-tab[hidden] {
+  display: none;
+}
+
+.pasitos-tutorial-card {
+  width: min(92vw, 1000px);
+  max-height: 90vh;
+  background: #111827;
+  border-radius: 16px;
+  padding: 14px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pasitos-tutorial-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.pasitos-tutorial-skip {
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pasitos-tutorial-video {
+  width: 100%;
+  max-height: 75vh;
+  border-radius: 12px;
+  background: #000000;
+  object-fit: contain;
+}
+
+.pasitos-tutorial-tab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 9990;
+  background: #1e293b;
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+    
     </style>
     <link rel="stylesheet" href="{% static 'core/css/responsive.css' %}">
 </head>
@@ -319,6 +389,34 @@
         <a href="{% url 'area_padres' %}">🔒 Ir al panel de padres</a>
     </div>
 </div>
+
+
+<div id="tutorialMenuModal" class="pasitos-tutorial-modal" role="dialog" aria-modal="true" hidden>
+  <div class="pasitos-tutorial-card">
+    <div class="pasitos-tutorial-header">
+      <span>Guía del menú principal</span>
+      <button type="button" id="btnSaltarTutorialMenu" class="pasitos-tutorial-skip">Saltar video</button>
+    </div>
+    <video
+      id="videoTutorialMenu"
+      class="pasitos-tutorial-video"
+      src="{% static 'core/videos/MenuPrincipalSidebar.mp4' %}"
+      muted
+      playsinline
+      preload="metadata"
+    ></video>
+  </div>
+</div>
+
+<button
+  type="button"
+  id="pestanaTutorialMenu"
+  class="pasitos-tutorial-tab"
+  aria-label="Ver tutorial del menú"
+  hidden
+>
+  🎬 Tutorial menú
+</button>
 
 <div class="huellas h1">👣</div><div class="huellas h2">👣</div><div class="huellas h3">👣</div>
 <div class="huellas h4">👣</div><div class="huellas h5">👣</div><div class="huellas h6">👣</div>
@@ -430,6 +528,75 @@ function toggleMenu() {
     document.getElementById('sidebarMenu').classList.toggle('active');
     document.getElementById('overlayMenu').classList.toggle('active');
 }
+
+(function () {
+  const CLAVE_TUTORIAL_MENU = "pasitos_visto_menu_principal_3_4";
+  const modal = document.getElementById("tutorialMenuModal");
+  const video = document.getElementById("videoTutorialMenu");
+  const btnSaltar = document.getElementById("btnSaltarTutorialMenu");
+  const pestana = document.getElementById("pestanaTutorialMenu");
+  const sidebar = document.getElementById("sidebarMenu");
+
+  if (!modal || !video || !btnSaltar || !pestana || !sidebar) return;
+
+  video.muted = true;
+
+  function abrirModalTutorial(reproducir) {
+    pestana.hidden = true;
+    modal.hidden = false;
+    if (reproducir) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
+  }
+
+  function pasarAPestanaEstatica(marcarVisto) {
+    video.pause();
+    modal.hidden = true;
+    pestana.hidden = false;
+    if (marcarVisto) {
+      localStorage.setItem(CLAVE_TUTORIAL_MENU, "1");
+    }
+  }
+
+  btnSaltar.addEventListener("click", function () {
+    pasarAPestanaEstatica(true);
+  });
+
+  pestana.addEventListener("click", function () {
+    abrirModalTutorial(true);
+  });
+
+video.addEventListener("ended", function () {
+  pasarAPestanaEstatica(true);
+});
+
+if (typeof window.toggleMenu === "function") {
+    const toggleMenuOriginal = window.toggleMenu;
+    window.toggleMenu = function () {
+      toggleMenuOriginal.apply(this, arguments);
+
+      const menuAbierto =
+        sidebar.classList.contains("active") ||
+        sidebar.classList.contains("open") ||
+        sidebar.classList.contains("abierto") ||
+        sidebar.classList.contains("show") ||
+        window.getComputedStyle(sidebar).display !== "none";
+
+      const yaVisto = localStorage.getItem(CLAVE_TUTORIAL_MENU) === "1";
+
+      if (menuAbierto && !yaVisto) {
+        abrirModalTutorial(true);
+      } else if (menuAbierto && yaVisto) {
+        pasarAPestanaEstatica(false);
+      } else {
+        video.pause();
+        modal.hidden = true;
+      }
+    };
+  }
+})();
+
 
 const PERFIL_TIEMPO = '{{ perfil_id|default:""|escapejs }}';
 const LIMITE_TIEMPO_KEY = `pasitos_limite_diario_${PERFIL_TIEMPO}`;
